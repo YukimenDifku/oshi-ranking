@@ -11,14 +11,14 @@
     <style>
       :root {
         --accent: #ff5c8a;
-        --accent-strong: #e63e73;
+        --accent-strong: #d92f62;
         --accent-soft: #ffe3ec;
         --bg: #fff7f9;
         --surface: #ffffff;
         --surface-2: #fff0f4;
         --text: #2b1a20;
-        --text-sub: #7a5a66;
-        --border: #f3cdd9;
+        --text-sub: #5f3d4b;
+        --border: #eebfd2;
         --gold: #c99612;
         --gold-bg: #fdf3d0;
         --silver: #7d8791;
@@ -37,9 +37,9 @@
           --bg: #1c1216;
           --surface: #2a1c22;
           --surface-2: #332129;
-          --text: #f7e9ee;
-          --text-sub: #c9a3b1;
-          --border: #54303f;
+          --text: #fdf2f6;
+          --text-sub: #eccedb;
+          --border: #6b4154;
           --gold: #f0c94e;
           --gold-bg: #453a16;
           --silver: #c3ccd4;
@@ -58,7 +58,8 @@
         background: var(--bg);
         color: var(--text);
         font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", sans-serif;
-        line-height: 1.6;
+        font-size: 17px;
+        line-height: 1.8;
       }
       button { font-family: inherit; cursor: pointer; }
       button, [role="button"] { min-height: 2.75rem; }
@@ -66,7 +67,7 @@
       .wrap {
         max-width: 920px;
         margin: 0 auto;
-        padding: 20px 16px 48px;
+        padding: 24px 18px 56px;
       }
 
       header.page-head {
@@ -82,10 +83,11 @@
       }
       header.page-head h1 .heart { color: var(--accent); }
       header.page-head p.lead {
-        margin: 8px auto 0;
+        margin: 12px auto 0;
         max-width: 34em;
         color: var(--text-sub);
-        font-size: 0.95rem;
+        font-size: 1.02rem;
+        line-height: 1.85;
       }
 
       .stats-bar {
@@ -94,14 +96,14 @@
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        margin: 20px 0 8px;
-        padding: 12px 16px;
+        margin: 22px 0 10px;
+        padding: 16px 18px;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
       }
-      .total-votes { font-size: 0.95rem; color: var(--text-sub); }
+      .total-votes { font-size: 1rem; color: var(--text-sub); }
       .total-votes strong {
         font-size: 1.5rem;
         color: var(--accent-strong);
@@ -113,15 +115,16 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 18px;
+        padding: 9px 20px;
         border-radius: 999px;
-        border: 1.5px solid var(--accent);
-        background: transparent;
-        color: var(--accent-strong);
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
         font-size: 0.92rem;
         font-weight: 700;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
       }
-      .refresh-btn:active { background: var(--accent-soft); }
+      .refresh-btn:active { background: #fff0f5; }
       .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
       /* ---- search ---- */
@@ -157,27 +160,31 @@
         width: 2.25rem;
         min-height: 2.25rem;
         padding: 0;
-        border: none;
+        border: 1px solid #ead9e4;
         border-radius: 50%;
-        background: var(--accent-soft);
-        color: var(--accent-strong);
+        background: #ffffff;
+        color: #5a445f;
         font-size: 1.15rem;
         font-weight: 700;
         line-height: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .search-clear:active { background: var(--accent); color: #fff; }
 
-      section { margin-top: 28px; }
+      section { margin-top: 38px; }
       section h2 {
-        margin: 0 0 4px;
-        font-size: 1.2rem;
+        margin: 0 0 8px;
+        font-size: 1.38rem;
         font-weight: 800;
+        line-height: 1.45;
+        letter-spacing: 0.01em;
+        color: var(--text);
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
       }
       section h2::before {
         content: "";
@@ -188,9 +195,10 @@
         flex: none;
       }
       section p.note {
-        margin: 0 0 14px;
+        margin: 0 0 18px;
         color: var(--text-sub);
-        font-size: 0.88rem;
+        font-size: 0.97rem;
+        line-height: 1.85;
       }
 
       /* ---- vote grid ---- */
@@ -198,12 +206,13 @@
       .vote-subgrid {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 14px;
       }
       .group-heading {
-        margin: 22px 0 10px;
-        font-size: 1rem;
+        margin: 28px 0 12px;
+        font-size: 1.1rem;
         font-weight: 800;
+        line-height: 1.5;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -228,10 +237,10 @@
       .vote-card {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         width: 100%;
         text-align: left;
-        padding: 12px 14px;
+        padding: 16px 16px;
         background: var(--surface);
         border: 1.5px solid var(--border);
         border-radius: 14px;
@@ -275,46 +284,52 @@
       .vote-card .meta { min-width: 0; flex: 1; }
       .vote-card .cname {
         display: block;
-        font-size: 1.02rem;
+        font-size: 1.08rem;
         font-weight: 700;
-        line-height: 1.35;
+        line-height: 1.5;
         word-break: break-all;
       }
       .vote-card .cwork {
         display: block;
-        font-size: 0.78rem;
+        font-size: 0.88rem;
         color: var(--text-sub);
-        line-height: 1.35;
+        line-height: 1.5;
+        margin-top: 2px;
       }
       .vote-card .vote-label {
         flex: none;
         font-size: 0.8rem;
         font-weight: 700;
-        color: var(--accent-strong);
-        border: 1.5px solid var(--accent);
+        color: #5a445f;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
         border-radius: 999px;
-        padding: 4px 12px;
+        padding: 5px 14px;
         min-height: 2rem;
         display: inline-flex;
         align-items: center;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .vote-card.is-mine .vote-label {
         background: var(--accent);
+        border-color: var(--accent);
         color: #fff;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
       }
       .vote-card:disabled:not(.is-mine) .vote-label {
-        border-color: var(--border);
-        color: var(--text-sub);
+        border-color: #ead9e4;
+        color: #5a445f;
       }
 
       .voted-banner {
         display: none;
-        margin: 0 0 14px;
-        padding: 12px 16px;
+        margin: 0 0 18px;
+        padding: 16px 18px;
         border-radius: 12px;
         background: var(--accent-soft);
         color: var(--text);
-        font-size: 0.95rem;
+        font-size: 1rem;
+        line-height: 1.8;
         font-weight: 700;
         text-align: center;
       }
@@ -325,20 +340,22 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 20px;
+        padding: 9px 22px;
         border-radius: 999px;
-        border: 1.5px solid var(--accent);
-        background: transparent;
-        color: var(--accent-strong);
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
         font-size: 0.92rem;
         font-weight: 700;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
       }
-      .change-btn:active { background: var(--accent-soft); }
+      .change-btn:active { background: #fff0f5; }
       .change-btn:disabled { opacity: 0.55; cursor: wait; }
       .change-area .fine-print { text-align: center; }
       p.fine-print {
-        margin: 10px 0 0;
-        font-size: 0.78rem;
+        margin: 12px 0 0;
+        font-size: 0.88rem;
+        line-height: 1.75;
         color: var(--text-sub);
       }
 
@@ -346,14 +363,14 @@
       .ranking-list {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 14px;
       }
       .rank-row {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
-        padding: 12px 16px 14px;
+        padding: 16px 18px 18px;
       }
       .rank-row.top1 { border: 2px solid var(--gold); background: linear-gradient(0deg, var(--gold-bg), var(--gold-bg)), var(--surface); padding: 16px 18px 18px; }
       .rank-row.top2 { border: 1.5px solid var(--silver); }
@@ -382,9 +399,9 @@
       .top1 .rank-badge { background: var(--gold); color: #fff; width: 42px; height: 42px; font-size: 1.2rem; }
       .top2 .rank-badge { background: var(--silver); color: #fff; }
       .top3 .rank-badge { background: var(--bronze); color: #fff; }
-      .rank-name { font-weight: 800; font-size: 1.05rem; }
-      .top1 .rank-name { font-size: 1.3rem; }
-      .rank-work { color: var(--text-sub); font-size: 0.82rem; }
+      .rank-name { font-weight: 800; font-size: 1.12rem; line-height: 1.5; }
+      .top1 .rank-name { font-size: 1.38rem; }
+      .rank-work { color: var(--text-sub); font-size: 0.9rem; line-height: 1.5; }
       .rank-nums {
         margin-left: auto;
         text-align: right;
@@ -414,13 +431,14 @@
       .top3 .bar-fill { background: var(--bronze); }
 
       .status-box {
-        padding: 20px 16px;
+        padding: 24px 18px;
         text-align: center;
         color: var(--text-sub);
         background: var(--surface);
         border: 1px dashed var(--border);
         border-radius: 14px;
-        font-size: 0.95rem;
+        font-size: 1rem;
+        line-height: 1.8;
       }
       .status-box.error {
         background: var(--error-bg);
@@ -433,13 +451,13 @@
       /* ---- tabs ---- */
       .tabs {
         display: flex;
-        gap: 6px;
+        gap: 8px;
         margin: 20px 0 4px;
-        padding: 5px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        box-shadow: var(--shadow);
+        padding: 4px 2px 8px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
         overflow-x: auto;
         overflow-y: hidden;
         -webkit-overflow-scrolling: touch;
@@ -454,9 +472,9 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        border: none;
-        background: transparent;
-        color: var(--text-sub);
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
         font-size: 0.98rem;
         font-weight: 700;
         line-height: 1.4;
@@ -464,8 +482,10 @@
         word-break: keep-all;
         border-radius: 999px;
         padding: 10px 18px;
-        transition: background 0.15s ease, color 0.15s ease;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
+        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       }
+      .tab-btn:active { background: #fff0f5; }
       .tab-btn .tab-icon {
         flex: none;
         font-size: 1.08em;
@@ -474,8 +494,11 @@
       .tab-btn .tab-label { white-space: nowrap; }
       .tab-btn.is-active {
         background: var(--accent);
+        border-color: var(--accent);
         color: #fff;
+        box-shadow: 0 3px 10px rgba(230, 62, 115, 0.28);
       }
+      .tab-btn.is-active:active { background: var(--accent-strong); }
 
       /* ---- my ranking ---- */
       #myRankingList .rank-row { position: relative; }
@@ -530,27 +553,29 @@
         width: 44px;
         min-height: 2.75rem;
         padding: 0;
-        border-radius: 10px;
-        border: 1.5px solid var(--border);
-        background: var(--surface);
-        color: var(--accent-strong);
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
         font-size: 0.95rem;
         font-weight: 800;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
-      .move-btn:not(:disabled):active { background: var(--accent-soft); }
+      .move-btn:not(:disabled):active { background: #fff0f5; }
       .move-btn:disabled { opacity: 0.3; cursor: default; }
       .rank-jump {
         display: flex;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-        margin-top: 10px;
-        padding-top: 10px;
+        margin-top: 14px;
+        padding-top: 14px;
         border-top: 1px dashed var(--border);
-        font-size: 0.85rem;
+        font-size: 0.94rem;
+        line-height: 1.7;
         color: var(--text-sub);
       }
       .rank-jump input {
@@ -570,15 +595,16 @@
       .rank-jump input::placeholder { color: var(--text-sub); font-size: 0.85rem; }
       .jump-btn {
         min-height: 2.75rem;
-        padding: 6px 18px;
+        padding: 6px 20px;
         border-radius: 999px;
-        border: 1.5px solid var(--accent);
-        background: transparent;
-        color: var(--accent-strong);
-        font-size: 0.88rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.94rem;
         font-weight: 700;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10);
       }
-      .jump-btn:active { background: var(--accent-soft); }
+      .jump-btn:active { background: #fff0f5; }
       .my-actions {
         margin-top: 16px;
         text-align: center;
@@ -587,41 +613,44 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 20px;
+        padding: 10px 22px;
         border-radius: 999px;
-        border: 1.5px solid var(--accent);
-        background: transparent;
-        color: var(--accent-strong);
-        font-size: 0.92rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.96rem;
         font-weight: 700;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
       }
-      .reset-btn:active { background: var(--accent-soft); }
+      .reset-btn:active { background: #fff0f5; }
 
       /* ---- my ranking ties ---- */
       .tie-btn {
         margin-left: auto;
         min-height: 2.75rem;
-        padding: 6px 16px;
+        padding: 6px 18px;
         border-radius: 999px;
-        border: 1.5px solid var(--border);
-        background: var(--surface);
-        color: var(--text-sub);
-        font-size: 0.88rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.94rem;
         font-weight: 700;
         white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .tie-btn.is-on {
         border-color: var(--accent);
         background: var(--accent);
         color: #fff;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
       }
-      .tie-btn:active { background: var(--accent-soft); }
+      .tie-btn:active { background: #fff0f5; }
       .tie-btn.is-on:active { background: var(--accent-strong); }
       #myRankingList .rank-row.tie-group { border-color: var(--accent); }
       #myRankingList .rank-row.tie-group .rank-badge { background: var(--accent); color: #fff; }
 
       /* ---- tier list ---- */
-      .tier-board { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+      .tier-board { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
       .tier-row {
         display: flex;
         align-items: stretch;
@@ -662,23 +691,23 @@
         min-width: 0;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        padding: 10px;
+        gap: 10px;
+        padding: 14px;
         align-content: flex-start;
-        min-height: 58px;
+        min-height: 64px;
       }
-      .tier-empty { color: var(--text-sub); font-size: 0.85rem; align-self: center; }
+      .tier-empty { color: var(--text-sub); font-size: 0.94rem; align-self: center; }
       .tier-chip {
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 3px 12px 3px 3px;
-        min-height: 2.25rem;
+        padding: 4px 14px 4px 4px;
+        min-height: 2.5rem;
         border-radius: 999px;
         border: 1.5px solid var(--border);
         background: var(--surface);
         color: var(--text);
-        font-size: 0.85rem;
+        font-size: 0.92rem;
         font-weight: 700;
         max-width: 100%;
       }
@@ -720,17 +749,151 @@
       .tier-pick-btn:disabled { opacity: 0.3; cursor: default; }
       .tier-remove-btn, .tier-close-btn {
         min-height: 2.75rem;
-        padding: 6px 16px;
+        padding: 6px 18px;
         border-radius: 999px;
-        border: 1.5px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        font-size: 0.88rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.94rem;
         font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .tier-remove-btn { color: var(--error-text); border-color: var(--error-text); margin-left: auto; }
       .tier-remove-btn:active { background: var(--error-bg); }
-      .tier-close-btn:active { background: var(--accent-soft); }
+      .tier-close-btn:active { background: #fff0f5; }
+      /* ---- tier lists (multiple) ---- */
+      .tier-list-bar {
+        margin-top: 18px;
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .tier-list-select-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .tier-list-select-row label {
+        font-size: 0.98rem;
+        font-weight: 800;
+        flex: none;
+      }
+      .tier-list-select {
+        flex: 1;
+        min-width: 10em;
+        min-height: 2.75rem;
+        padding: 8px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .tier-list-select:focus { border-color: var(--accent); outline: none; }
+      .tier-list-btn, .tier-list-sub-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 2.75rem;
+        padding: 8px 18px;
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.94rem;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
+      }
+      .tier-list-btn:active, .tier-list-sub-btn:active { background: #fff0f5; }
+      .tier-list-btn:disabled, .tier-list-sub-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+      .tier-list-sub-btn.is-danger { color: var(--error-text); border-color: var(--error-text); }
+      .tier-list-manage {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tier-list-form {
+        padding: 14px;
+        border: 1.5px solid var(--accent);
+        border-radius: 12px;
+        background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tier-list-form label {
+        width: 100%;
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
+      .tier-list-form input[type="text"] {
+        flex: 1;
+        min-width: 10em;
+        min-height: 2.75rem;
+        padding: 8px 12px;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+      }
+      .tier-list-form input[type="text"]:focus { border-color: var(--accent); outline: none; }
+      .tier-list-form .form-error {
+        width: 100%;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--error-text);
+      }
+      .tier-list-create-btn {
+        min-height: 2.75rem;
+        padding: 8px 20px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 800;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
+      }
+      .tier-list-create-btn:active { background: var(--accent-strong); }
+      .tier-list-delete-confirm {
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--error-bg);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tier-list-delete-confirm-text {
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: 1.7;
+        color: var(--error-text);
+        flex: 1;
+        min-width: 12em;
+      }
+      .tier-list-delete-do-btn {
+        min-height: 2.75rem;
+        padding: 8px 18px;
+        border: none;
+        border-radius: 999px;
+        background: var(--error-text);
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
       .tier-tag {
         flex: none;
         width: 30px;
@@ -753,20 +916,21 @@
       .howto-list {
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        margin-top: 14px;
+        gap: 18px;
+        margin-top: 18px;
       }
       .howto-card {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
-        padding: 16px 18px 18px;
+        padding: 20px 20px 22px;
       }
       .howto-card h3 {
-        margin: 0 0 6px;
-        font-size: 1.02rem;
+        margin: 0 0 10px;
+        font-size: 1.14rem;
         font-weight: 800;
+        line-height: 1.5;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -781,12 +945,12 @@
       }
       .howto-card p {
         margin: 0;
-        font-size: 0.94rem;
-        line-height: 1.75;
+        font-size: 1rem;
+        line-height: 1.9;
         color: var(--text);
       }
-      .howto-card p + p { margin-top: 6px; }
-      .howto-card .howto-sub { color: var(--text-sub); font-size: 0.88rem; }
+      .howto-card p + p { margin-top: 10px; }
+      .howto-card .howto-sub { color: var(--text-sub); font-size: 0.94rem; }
 
       /* ---- comments ---- */
       .comment-form {
@@ -794,14 +958,14 @@
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
-        padding: 16px 18px 18px;
-        margin-top: 14px;
+        padding: 20px 20px 22px;
+        margin-top: 18px;
       }
       .comment-form label {
         display: block;
-        font-size: 0.9rem;
+        font-size: 0.98rem;
         font-weight: 700;
-        margin: 0 0 6px;
+        margin: 0 0 8px;
       }
       .comment-form label .optional {
         font-weight: 400;
@@ -828,9 +992,9 @@
       .comment-field { margin-bottom: 14px; }
       .comment-count {
         text-align: right;
-        font-size: 0.78rem;
+        font-size: 0.88rem;
         color: var(--text-sub);
-        margin-top: 4px;
+        margin-top: 6px;
         font-variant-numeric: tabular-nums;
       }
       .comment-submit {
@@ -846,6 +1010,7 @@
         color: #fff;
         font-size: 1rem;
         font-weight: 800;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
       }
       .comment-submit:active { background: var(--accent-strong); }
       .comment-submit:disabled { opacity: 0.55; cursor: wait; }
@@ -868,15 +1033,15 @@
       .comment-list {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        margin-top: 14px;
+        gap: 14px;
+        margin-top: 18px;
       }
       .comment-row {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
-        padding: 12px 16px 14px;
+        padding: 16px 18px 18px;
       }
       .comment-meta {
         display: flex;
@@ -885,12 +1050,12 @@
         flex-wrap: wrap;
         margin-bottom: 4px;
       }
-      .comment-name { font-weight: 800; font-size: 0.98rem; }
-      .comment-date { color: var(--text-sub); font-size: 0.8rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+      .comment-name { font-weight: 800; font-size: 1.04rem; }
+      .comment-date { color: var(--text-sub); font-size: 0.88rem; margin-left: auto; font-variant-numeric: tabular-nums; }
       .comment-body {
         margin: 0;
-        font-size: 0.96rem;
-        line-height: 1.7;
+        font-size: 1.02rem;
+        line-height: 1.85;
         white-space: pre-wrap;
         word-break: break-word;
       }
@@ -900,14 +1065,15 @@
         justify-content: flex-end;
       }
       .comment-delete-btn {
-        min-height: 2.25rem;
-        padding: 6px 16px;
+        min-height: 2.5rem;
+        padding: 6px 18px;
         border-radius: 999px;
-        border: 1.5px solid var(--border);
-        background: transparent;
-        color: var(--text-sub);
-        font-size: 0.82rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.9rem;
         font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .comment-delete-btn:active { background: var(--error-bg); color: var(--error-text); border-color: var(--error-text); }
       .comment-delete-btn:disabled { opacity: 0.55; cursor: wait; }
@@ -941,13 +1107,14 @@
       .comment-delete-confirm-btn:disabled { opacity: 0.55; cursor: wait; }
       .comment-delete-cancel-btn {
         min-height: 2.25rem;
-        padding: 6px 14px;
+        padding: 6px 16px;
         border-radius: 999px;
-        border: 1.5px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        font-size: 0.85rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.9rem;
         font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       /* ---- comments admin (only shown in admin mode) ---- */
       .admin-active {
@@ -973,14 +1140,15 @@
         min-width: 10em;
       }
       .admin-exit-btn {
-        min-height: 2.25rem;
-        padding: 6px 16px;
+        min-height: 2.5rem;
+        padding: 6px 18px;
         border-radius: 999px;
-        border: 1.5px solid var(--accent);
-        background: var(--surface);
-        color: var(--accent-strong);
-        font-size: 0.85rem;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.92rem;
         font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .admin-exit-btn:active { background: var(--accent); color: #fff; }
       @media (max-width: 640px) {
@@ -1009,16 +1177,16 @@
         width: 46px;
         min-height: 46px;
         padding: 0;
-        border-radius: 12px;
-        border: 1.5px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow);
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.12);
         display: inline-flex;
         align-items: center;
         justify-content: center;
       }
-      .menu-btn:active { background: var(--accent-soft); }
+      .menu-btn:active { background: #fff0f5; }
       .menu-btn svg { display: block; }
       .menu-overlay {
         position: fixed;
@@ -1062,33 +1230,35 @@
         width: 2.5rem;
         min-height: 2.5rem;
         padding: 0;
-        border: none;
+        border: 1px solid #ead9e4;
         border-radius: 50%;
-        background: var(--accent-soft);
-        color: var(--accent-strong);
+        background: #ffffff;
+        color: #5a445f;
         font-size: 1.3rem;
         font-weight: 700;
         line-height: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .drawer-close:active { background: var(--accent); color: #fff; }
-      .drawer-nav { display: flex; flex-direction: column; gap: 6px; }
+      .drawer-nav { display: flex; flex-direction: column; gap: 10px; }
       .drawer-item {
         display: flex;
         align-items: center;
         gap: 10px;
         width: 100%;
-        padding: 12px 14px;
-        border: none;
-        border-radius: 12px;
-        background: transparent;
-        color: var(--text);
+        padding: 13px 16px;
+        border: 1px solid #ead9e4;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #5a445f;
         font-size: 1rem;
         font-weight: 700;
         text-align: left;
         text-decoration: none;
+        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.08);
       }
       .drawer-item .drawer-icon {
         flex: none;
@@ -1097,8 +1267,8 @@
         font-size: 1.1em;
         line-height: 1;
       }
-      .drawer-item:hover { background: var(--surface-2); }
-      .drawer-item:active { background: var(--accent-soft); }
+      .drawer-item:hover { background: #fff7fa; }
+      .drawer-item:active { background: #ffeef4; }
       .drawer-item .drawer-arrow {
         margin-left: auto;
         color: var(--text-sub);
@@ -1117,17 +1287,17 @@
       }
 
       footer {
-        margin-top: 36px;
+        margin-top: 44px;
         text-align: center;
         color: var(--text-sub);
-        font-size: 0.8rem;
+        font-size: 0.9rem;
+        line-height: 1.8;
       }
       footer .fan-note {
-        margin: 14px auto 0;
+        margin: 16px auto 0;
         max-width: 40em;
-        font-size: 0.72rem;
-        line-height: 1.7;
-        opacity: 0.85;
+        font-size: 0.82rem;
+        line-height: 1.8;
       }
     </style>
   </head>
@@ -1223,11 +1393,24 @@
       <div id="panelTier" role="tabpanel" aria-labelledby="tabTier" class="hidden">
         <section aria-labelledby="tierHeading">
           <h2 id="tierHeading">ティア表</h2>
-          <p class="note">お気に入りのキャラをS〜Dの5段に振り分けて、自分だけのティア表を作ろう。下の「キャラ一覧」でキャラをタップすると、入れるティアを選ぶボタンが出ます。ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。ティア表はこのブラウザにだけ保存され、他の人には見えません。</p>
+          <p class="note">お気に入りのキャラをS〜Dの5段に振り分けて、自分だけのティア表を作ろう。「アニメ用」「プリキュア用」のように、ティア表を複数作って切り替えられます。下の「キャラ一覧」でキャラをタップすると、入れるティアを選ぶボタンが出ます。ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。ティア表はこのブラウザにだけ保存され、他の人には見えません。</p>
+          <div class="tier-list-bar">
+            <div class="tier-list-select-row">
+              <label for="tierListSelect">ティア表</label>
+              <select class="tier-list-select" id="tierListSelect" aria-label="ティア表を選ぶ"></select>
+              <button type="button" class="tier-list-btn" id="tierListNewBtn">＋ 新しいティア表</button>
+            </div>
+            <div class="tier-list-manage">
+              <button type="button" class="tier-list-sub-btn" id="tierListRenameBtn">名前を変更</button>
+              <button type="button" class="tier-list-sub-btn is-danger" id="tierListDeleteBtn">このティア表を削除</button>
+            </div>
+            <div class="tier-list-form hidden" id="tierListForm"></div>
+            <div class="tier-list-delete-confirm hidden" id="tierListDeleteConfirm"></div>
+          </div>
           <div class="tier-board" id="tierBoard"></div>
           <div class="tier-actions hidden" id="tierActions"></div>
           <div class="my-actions">
-            <button type="button" class="reset-btn" id="resetTierBtn">↺ ティア表をリセット</button>
+            <button type="button" class="reset-btn" id="resetTierBtn">↺ 今のティア表をリセット</button>
           </div>
         </section>
         <section aria-labelledby="tierPoolHeading">
@@ -1286,7 +1469,8 @@
               <h3>ティア表の作り方</h3>
               <p>「ティア表」タブでは、キャラをS・A・B・C・Dの5段に振り分けた、自分だけのティア表が作れます。</p>
               <p>下の「キャラ一覧」からキャラをタップすると、入れるティア（S/A/B/C/D）を選ぶボタンが出るので、入れたい段を押してください。</p>
-              <p>ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。「リセット」ボタンで全段を空に戻せます。</p>
+              <p>ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。「リセット」ボタンで、今開いているティア表の全段を空に戻せます。</p>
+              <p>ティア表は複数作れます。上の「＋ 新しいティア表」から名前を付けて作成し、セレクターで切り替えてください（例：「アニメ用」「プリキュア用」）。名前の変更や、今のティア表の削除もそこからできます。それぞれのティア表で、段の割り当ては別々に保存されます。</p>
               <p class="howto-sub">ティア表は今使っているブラウザにだけ保存されます。</p>
             </article>
             <article class="howto-card">
@@ -2306,12 +2490,16 @@
           mySearchEmptyBox.classList.toggle("hidden", !(mySearchQuery && vis.length === 0));
         }
 
-        /* ---- tier list (personal, saved in this browser only) ----
-           tierMap maps a candidate name to its tier ("S".."D").
-           Unlike the personal ranking order, assignments are kept
-           per candidate, so if the candidate list changes, surviving
-           candidates keep their tiers and only removed ones drop. */
+        /* ---- tier lists (personal, saved in this browser only) ----
+           Multiple named tier lists are supported. Each list has its
+           own tierMap (candidate name -> "S".."D"), so assignments are
+           kept separately per list. Storage:
+             LS_TIER_LISTS: { lists: [{id, name, map}], activeId }
+           The previous single-list key LS_TIER is migrated into the
+           first list on first load, and is kept in sync with the
+           active list's map for backward compatibility. */
         var LS_TIER = "oshi_ranking_tier";
+        var LS_TIER_LISTS = "oshi_ranking_tier_lists";
         var TIER_NAMES = ["S", "A", "B", "C", "D"];
         var tierBoard = document.getElementById("tierBoard");
         var tierActions = document.getElementById("tierActions");
@@ -2320,32 +2508,208 @@
         var tierSearchClear = document.getElementById("tierSearchClear");
         var tierSearchEmptyBox = document.getElementById("tierSearchEmptyBox");
         var resetTierBtn = document.getElementById("resetTierBtn");
-        var tierMap = loadTierMap();
+        var tierListSelect = document.getElementById("tierListSelect");
+        var tierListNewBtn = document.getElementById("tierListNewBtn");
+        var tierListRenameBtn = document.getElementById("tierListRenameBtn");
+        var tierListDeleteBtn = document.getElementById("tierListDeleteBtn");
+        var tierListForm = document.getElementById("tierListForm");
+        var tierListDeleteConfirm = document.getElementById("tierListDeleteConfirm");
+        var tierListsData = loadTierLists();
+        var tierMap = getActiveTierList().map;
         var tierSelected = null;
         var tierSearchQuery = "";
+        var tierListFormMode = null; /* null | "new" | "rename" */
 
-        function loadTierMap() {
+        function sanitizeTierMap(obj) {
           var out = {};
-          try {
-            var raw = localStorage.getItem(LS_TIER);
-            if (raw) {
-              var obj = JSON.parse(raw);
-              if (obj && typeof obj === "object") {
-                Object.keys(obj).forEach(function (k) {
-                  if (CANDIDATES.indexOf(k) !== -1 && TIER_NAMES.indexOf(obj[k]) !== -1) {
-                    out[k] = obj[k];
-                  }
-                });
+          if (obj && typeof obj === "object") {
+            Object.keys(obj).forEach(function (k) {
+              if (CANDIDATES.indexOf(k) !== -1 && TIER_NAMES.indexOf(obj[k]) !== -1) {
+                out[k] = obj[k];
               }
-            }
-          } catch (e) { /* ignore */ }
+            });
+          }
           return out;
         }
 
-        function saveTierMap() {
+        function loadTierMap() {
           try {
+            var raw = localStorage.getItem(LS_TIER);
+            if (raw) return sanitizeTierMap(JSON.parse(raw));
+          } catch (e) { /* ignore */ }
+          return {};
+        }
+
+        function genTierListId() {
+          return "tl-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000000000).toString(36);
+        }
+
+        function loadTierLists() {
+          try {
+            var raw = localStorage.getItem(LS_TIER_LISTS);
+            if (raw) {
+              var data = JSON.parse(raw);
+              if (data && Object.prototype.toString.call(data.lists) === "[object Array]" && data.lists.length) {
+                var lists = [];
+                data.lists.forEach(function (l) {
+                  if (l && typeof l.name === "string" && l.name.trim()) {
+                    lists.push({
+                      id: typeof l.id === "string" && l.id ? l.id : genTierListId(),
+                      name: l.name.slice(0, 50),
+                      map: sanitizeTierMap(l.map)
+                    });
+                  }
+                });
+                if (lists.length) {
+                  var activeId = data.activeId;
+                  var found = false;
+                  lists.forEach(function (l) { if (l.id === activeId) found = true; });
+                  if (!found) activeId = lists[0].id;
+                  return { lists: lists, activeId: activeId };
+                }
+              }
+            }
+          } catch (e) { /* ignore */ }
+          var first = { id: genTierListId(), name: "ティア表1", map: loadTierMap() };
+          return { lists: [first], activeId: first.id };
+        }
+
+        function getActiveTierList() {
+          for (var i = 0; i < tierListsData.lists.length; i++) {
+            if (tierListsData.lists[i].id === tierListsData.activeId) return tierListsData.lists[i];
+          }
+          return tierListsData.lists[0];
+        }
+
+        function saveTierLists() {
+          try {
+            localStorage.setItem(LS_TIER_LISTS, JSON.stringify(tierListsData));
             localStorage.setItem(LS_TIER, JSON.stringify(tierMap));
           } catch (e) { /* ignore */ }
+        }
+
+        function saveTierMap() {
+          var active = getActiveTierList();
+          if (active) active.map = tierMap;
+          saveTierLists();
+        }
+
+        function renderTierLists() {
+          tierListSelect.innerHTML = "";
+          tierListsData.lists.forEach(function (l) {
+            var opt = document.createElement("option");
+            opt.value = l.id;
+            opt.textContent = l.name;
+            tierListSelect.appendChild(opt);
+          });
+          tierListSelect.value = tierListsData.activeId;
+          tierListDeleteBtn.disabled = tierListsData.lists.length <= 1;
+          renderTierListForm();
+          renderTierListDeleteConfirm(false);
+        }
+
+        function renderTierListForm() {
+          tierListForm.innerHTML = "";
+          if (!tierListFormMode) {
+            tierListForm.classList.add("hidden");
+            return;
+          }
+          tierListForm.classList.remove("hidden");
+          var isNew = tierListFormMode === "new";
+          var label = document.createElement("label");
+          label.htmlFor = "tierListNameInput";
+          label.textContent = isNew ? "新しいティア表の名前" : "ティア表の名前を変更";
+          var input = document.createElement("input");
+          input.type = "text";
+          input.id = "tierListNameInput";
+          input.lang = "ja";
+          input.maxLength = 50;
+          input.placeholder = "例：アニメ用";
+          input.autocomplete = "off";
+          input.spellcheck = false;
+          if (!isNew) input.value = getActiveTierList().name;
+          var err = document.createElement("span");
+          err.className = "form-error hidden";
+          err.setAttribute("role", "alert");
+          var submit = document.createElement("button");
+          submit.type = "button";
+          submit.className = "tier-list-create-btn";
+          submit.textContent = isNew ? "作成する" : "変更する";
+          var cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.className = "tier-list-sub-btn";
+          cancel.textContent = "キャンセル";
+          submit.addEventListener("click", function () {
+            var name = input.value.trim().slice(0, 50);
+            if (!name) {
+              err.textContent = "名前を入力してください。";
+              err.classList.remove("hidden");
+              input.focus();
+              return;
+            }
+            if (isNew) {
+              var nl = { id: genTierListId(), name: name, map: {} };
+              tierListsData.lists.push(nl);
+              tierListsData.activeId = nl.id;
+              tierMap = nl.map;
+            } else {
+              getActiveTierList().name = name;
+            }
+            tierSelected = null;
+            tierListFormMode = null;
+            saveTierLists();
+            renderTierLists();
+            renderTierAll();
+          });
+          cancel.addEventListener("click", function () {
+            tierListFormMode = null;
+            renderTierListForm();
+          });
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); submit.click(); }
+          });
+          tierListForm.appendChild(label);
+          tierListForm.appendChild(input);
+          tierListForm.appendChild(submit);
+          tierListForm.appendChild(cancel);
+          tierListForm.appendChild(err);
+          input.focus();
+        }
+
+        function renderTierListDeleteConfirm(show) {
+          tierListDeleteConfirm.innerHTML = "";
+          if (!show) {
+            tierListDeleteConfirm.classList.add("hidden");
+            return;
+          }
+          tierListDeleteConfirm.classList.remove("hidden");
+          var active = getActiveTierList();
+          var text = document.createElement("span");
+          text.className = "tier-list-delete-confirm-text";
+          text.textContent = "「" + active.name + "」を削除しますか？このティア表の割り当てはすべて消えます。";
+          var doBtn = document.createElement("button");
+          doBtn.type = "button";
+          doBtn.className = "tier-list-delete-do-btn";
+          doBtn.textContent = "削除する";
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "tier-list-sub-btn";
+          cancelBtn.textContent = "キャンセル";
+          doBtn.addEventListener("click", function () {
+            if (tierListsData.lists.length <= 1) { renderTierListDeleteConfirm(false); return; }
+            tierListsData.lists = tierListsData.lists.filter(function (l) { return l.id !== tierListsData.activeId; });
+            tierListsData.activeId = tierListsData.lists[0].id;
+            tierMap = getActiveTierList().map;
+            tierSelected = null;
+            tierListFormMode = null;
+            saveTierLists();
+            renderTierLists();
+            renderTierAll();
+          });
+          cancelBtn.addEventListener("click", function () { renderTierListDeleteConfirm(false); });
+          tierListDeleteConfirm.appendChild(text);
+          tierListDeleteConfirm.appendChild(doBtn);
+          tierListDeleteConfirm.appendChild(cancelBtn);
         }
 
         function matchesTierSearch(c) {
@@ -2530,6 +2894,36 @@
           tierSelected = null;
           saveTierMap();
           renderTierAll();
+        });
+
+        tierListSelect.addEventListener("change", function () {
+          var id = tierListSelect.value;
+          var found = false;
+          tierListsData.lists.forEach(function (l) { if (l.id === id) found = true; });
+          if (!found || id === tierListsData.activeId) return;
+          tierListsData.activeId = id;
+          tierMap = getActiveTierList().map;
+          tierSelected = null;
+          tierListFormMode = null;
+          saveTierLists();
+          renderTierLists();
+          renderTierAll();
+        });
+        tierListNewBtn.addEventListener("click", function () {
+          tierListFormMode = tierListFormMode === "new" ? null : "new";
+          renderTierListDeleteConfirm(false);
+          renderTierListForm();
+        });
+        tierListRenameBtn.addEventListener("click", function () {
+          tierListFormMode = tierListFormMode === "rename" ? null : "rename";
+          renderTierListDeleteConfirm(false);
+          renderTierListForm();
+        });
+        tierListDeleteBtn.addEventListener("click", function () {
+          if (tierListsData.lists.length <= 1) return;
+          tierListFormMode = null;
+          renderTierListForm();
+          renderTierListDeleteConfirm(true);
         });
 
         var tierSearchComposing = false;
@@ -2998,6 +3392,8 @@
 
         renderVoteGrid();
         renderMyRanking();
+        renderTierLists();
+        saveTierLists();
         renderTierAll();
         fetchVotes(true);
       })();
