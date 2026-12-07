@@ -577,6 +577,158 @@
       }
       .reset-btn:active { background: var(--accent-soft); }
 
+      /* ---- my ranking ties ---- */
+      .tie-btn {
+        margin-left: auto;
+        min-height: 2.75rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text-sub);
+        font-size: 0.88rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .tie-btn.is-on {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+      .tie-btn:active { background: var(--accent-soft); }
+      .tie-btn.is-on:active { background: var(--accent-strong); }
+      #myRankingList .rank-row.tie-group { border-color: var(--accent); }
+      #myRankingList .rank-row.tie-group .rank-badge { background: var(--accent); color: #fff; }
+
+      /* ---- tier list ---- */
+      .tier-board { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+      .tier-row {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .tier-row[data-tier="S"] { background: #fdeef1; }
+      .tier-row[data-tier="A"] { background: #fdf1e2; }
+      .tier-row[data-tier="B"] { background: #fbf3d3; }
+      .tier-row[data-tier="C"] { background: #eaf6ec; }
+      .tier-row[data-tier="D"] { background: #eaf1fd; }
+      @media (prefers-color-scheme: dark) {
+        .tier-row[data-tier="S"] { background: #3a2129; }
+        .tier-row[data-tier="A"] { background: #3d2c1a; }
+        .tier-row[data-tier="B"] { background: #3a331a; }
+        .tier-row[data-tier="C"] { background: #22382a; }
+        .tier-row[data-tier="D"] { background: #22334a; }
+      }
+      .tier-label {
+        flex: none;
+        width: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #fff;
+      }
+      .tier-row[data-tier="S"] .tier-label { background: #e84f6d; }
+      .tier-row[data-tier="A"] .tier-label { background: #ef8f2e; }
+      .tier-row[data-tier="B"] .tier-label { background: #d9a404; }
+      .tier-row[data-tier="C"] .tier-label { background: #43aa5b; }
+      .tier-row[data-tier="D"] .tier-label { background: #4f8de8; }
+      .tier-cells {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+        align-content: flex-start;
+        min-height: 58px;
+      }
+      .tier-empty { color: var(--text-sub); font-size: 0.85rem; align-self: center; }
+      .tier-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 3px 12px 3px 3px;
+        min-height: 2.25rem;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 700;
+        max-width: 100%;
+      }
+      .tier-chip .avatar { width: 28px; height: 28px; font-size: 0.85rem; }
+      .tier-chip .chip-name { min-width: 0; word-break: break-all; text-align: left; }
+      .tier-chip.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+      .tier-actions {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1.5px solid var(--accent);
+        border-radius: 14px;
+        background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tier-actions .ta-label {
+        width: 100%;
+        font-weight: 800;
+        font-size: 0.95rem;
+      }
+      .tier-actions .ta-label .ta-cur { color: var(--accent-strong); font-size: 0.85rem; margin-left: 6px; }
+      .tier-pick-btn {
+        width: 46px;
+        min-height: 2.75rem;
+        padding: 0;
+        border: none;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .tier-pick-btn[data-tier="S"] { background: #e84f6d; }
+      .tier-pick-btn[data-tier="A"] { background: #ef8f2e; }
+      .tier-pick-btn[data-tier="B"] { background: #d9a404; }
+      .tier-pick-btn[data-tier="C"] { background: #43aa5b; }
+      .tier-pick-btn[data-tier="D"] { background: #4f8de8; }
+      .tier-pick-btn:disabled { opacity: 0.3; cursor: default; }
+      .tier-remove-btn, .tier-close-btn {
+        min-height: 2.75rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+      .tier-remove-btn { color: var(--error-text); border-color: var(--error-text); margin-left: auto; }
+      .tier-remove-btn:active { background: var(--error-bg); }
+      .tier-close-btn:active { background: var(--accent-soft); }
+      .tier-tag {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tier-tag[data-tier="S"] { background: #e84f6d; }
+      .tier-tag[data-tier="A"] { background: #ef8f2e; }
+      .tier-tag[data-tier="B"] { background: #d9a404; }
+      .tier-tag[data-tier="C"] { background: #43aa5b; }
+      .tier-tag[data-tier="D"] { background: #4f8de8; }
+
       /* ---- howto ---- */
       .howto-list {
         display: flex;
@@ -953,6 +1105,7 @@
         <button type="button" class="drawer-item" data-menu-tab="all">みんなのランキング</button>
         <button type="button" class="drawer-item" id="menuRankingBtn">集計ランキングへ</button>
         <button type="button" class="drawer-item" data-menu-tab="mine">自分のランキング</button>
+        <button type="button" class="drawer-item" data-menu-tab="tier">ティア表</button>
         <button type="button" class="drawer-item" data-menu-tab="howto">使い方</button>
         <button type="button" class="drawer-item" data-menu-tab="comments">コメント</button>
         <hr class="drawer-divider" />
@@ -969,6 +1122,7 @@
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
         <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll">みんなのランキング</button>
         <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine">自分のランキング</button>
+        <button type="button" class="tab-btn" id="tabTier" role="tab" aria-selected="false" aria-controls="panelTier">ティア表</button>
         <button type="button" class="tab-btn" id="tabHowto" role="tab" aria-selected="false" aria-controls="panelHowto">使い方</button>
         <button type="button" class="tab-btn" id="tabComments" role="tab" aria-selected="false" aria-controls="panelComments">コメント</button>
       </nav>
@@ -1000,7 +1154,7 @@
 
       <section aria-labelledby="rankHeading">
         <h2 id="rankHeading">ランキング</h2>
-        <p class="note">票数の多い順に表示しています。</p>
+        <p class="note">票数の多い順に表示しています。同じ票数のキャラは同順位で表示されます（1位・1位・3位のように数えます）。</p>
         <div class="status-box" id="loadingBox">読み込み中…</div>
         <div class="status-box error hidden" id="errorBox" role="alert"></div>
         <div class="status-box hidden" id="emptyBox">まだ投票がありません。最初の1票を入れてみよう！</div>
@@ -1017,12 +1171,35 @@
         </div>
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
-          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。全622人が対象で、自分だけの1位〜622位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。各キャラの「同率」ボタンをオンにすると、1つ上のキャラと同じ順位になります（1位・1位・3位のように数えます）。全622人が対象で、自分だけの1位〜622位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
           <div class="status-box hidden" id="mySearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
           <div class="my-actions">
             <button type="button" class="reset-btn" id="resetMyBtn">↺ 並び順をリセット</button>
           </div>
+        </section>
+      </div>
+
+      <div id="panelTier" role="tabpanel" aria-labelledby="tabTier" class="hidden">
+        <section aria-labelledby="tierHeading">
+          <h2 id="tierHeading">ティア表</h2>
+          <p class="note">お気に入りのキャラをS〜Dの5段に振り分けて、自分だけのティア表を作ろう。下の「キャラ一覧」でキャラをタップすると、入れるティアを選ぶボタンが出ます。ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。ティア表はこのブラウザにだけ保存され、他の人には見えません。</p>
+          <div class="tier-board" id="tierBoard"></div>
+          <div class="tier-actions hidden" id="tierActions"></div>
+          <div class="my-actions">
+            <button type="button" class="reset-btn" id="resetTierBtn">↺ ティア表をリセット</button>
+          </div>
+        </section>
+        <section aria-labelledby="tierPoolHeading">
+          <h2 id="tierPoolHeading">キャラ一覧</h2>
+          <p class="note">全622人が対象です。キャラをタップして、入れるティアを選んでね。すでに入っているキャラにはティアのマークが付いています。</p>
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21.5" y2="21.5"/></svg>
+            <input type="text" lang="ja" class="search-input" id="tierSearchInput" placeholder="キャラ名・作品名で検索" aria-label="ティア表のキャラ一覧をキャラ名・作品名で検索" autocomplete="off" spellcheck="false" />
+            <button type="button" class="search-clear hidden" id="tierSearchClear" aria-label="検索をクリア">×</button>
+          </div>
+          <div id="tierPool"></div>
+          <div class="status-box hidden" id="tierSearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
         </section>
       </div>
 
@@ -1057,6 +1234,20 @@
               <p>左のハンドルをドラッグすると順番を入れ替えられます（▲▼ボタンでも1つずつ動かせます）。</p>
               <p>各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。検索で絞り込んだ状態でも並べ替えできます。</p>
               <p class="howto-sub">並び順を最初からやり直したいときは、一番下の「並び順をリセット」を押してください。</p>
+            </article>
+            <article class="howto-card">
+              <h3>同率（タイ）のつけ方</h3>
+              <p>「自分のランキング」では、各キャラの行にある「同率」ボタンをオンにすると、そのキャラが1つ上のキャラと同じ順位になります。</p>
+              <p>順位は1位・1位・3位のように数えます（同じ順位が並んだ分、次の順位がずれます）。同順位のキャラ同士は、順位バッジの色がそろってまとめて表示されます。</p>
+              <p>ドラッグや順位入力で並べ替えても、同率の指定はそのキャラに付いたままです。並べ替えたあとは、新しく「1つ上」になったキャラと同順位になります。</p>
+              <p class="howto-sub">みんなのランキングでも、同じ票数のキャラは同じ順位番号で表示されます。</p>
+            </article>
+            <article class="howto-card">
+              <h3>ティア表の作り方</h3>
+              <p>「ティア表」タブでは、キャラをS・A・B・C・Dの5段に振り分けた、自分だけのティア表が作れます。</p>
+              <p>下の「キャラ一覧」からキャラをタップすると、入れるティア（S/A/B/C/D）を選ぶボタンが出るので、入れたい段を押してください。</p>
+              <p>ティアに入っているキャラをタップすると、別の段への移動や「外す」ができます。「リセット」ボタンで全段を空に戻せます。</p>
+              <p class="howto-sub">ティア表は今使っているブラウザにだけ保存されます。</p>
             </article>
             <article class="howto-card">
               <h3>注意</h3>
@@ -1465,10 +1656,16 @@
 
           rankingList.innerHTML = "";
           var visibleRankCount = 0;
+          var prevCount = null;
+          var prevRank = 0;
           sorted.forEach(function (c, idx) {
+            /* 同じ票数のキャラは同じ順位番号にする（1位・1位・3位の数え方）。
+               順位は検索で隠れたキャラも含めた全体の並びで計算する。 */
+            var rank = (idx > 0 && counts[c] === prevCount) ? prevRank : idx + 1;
+            prevCount = counts[c];
+            prevRank = rank;
             if (!matchesSearch(c)) return;
             visibleRankCount += 1;
-            var rank = idx + 1;
             var parts = splitName(c);
             var pct = total > 0 ? (counts[c] / total) * 100 : 0;
             var pctText = (Math.round(pct * 10) / 10).toFixed(1) + "%";
@@ -1701,12 +1898,15 @@
         var tabMine = document.getElementById("tabMine");
         var tabHowto = document.getElementById("tabHowto");
         var tabComments = document.getElementById("tabComments");
+        var tabTier = document.getElementById("tabTier");
         var panelAll = document.getElementById("panelAll");
         var panelMine = document.getElementById("panelMine");
         var panelHowto = document.getElementById("panelHowto");
         var panelComments = document.getElementById("panelComments");
+        var panelTier = document.getElementById("panelTier");
         var myRankingList = document.getElementById("myRankingList");
         var resetMyBtn = document.getElementById("resetMyBtn");
+        var myOrderWasValid = false;
         var myOrder = loadMyOrder();
         var mySearchInput = document.getElementById("mySearchInput");
         var mySearchClear = document.getElementById("mySearchClear");
@@ -1730,7 +1930,7 @@
               if (Object.prototype.toString.call(arr) === "[object Array]" && arr.length === CANDIDATES.length) {
                 var ok = true;
                 CANDIDATES.forEach(function (c) { if (arr.indexOf(c) === -1) ok = false; });
-                if (ok) return arr.slice();
+                if (ok) { myOrderWasValid = true; return arr.slice(); }
               }
             }
           } catch (e) { /* ignore */ }
@@ -1741,6 +1941,58 @@
           try {
             localStorage.setItem(LS_MY_ORDER, JSON.stringify(myOrder));
           } catch (e) { /* ignore */ }
+        }
+
+        /* ---- ties (同率) for my ranking ----
+           myTies maps a candidate to true when that character is tied
+           with the character directly above it in the current order.
+           The flag belongs to the character, so it survives drags and
+           rank jumps; whoever ends up directly above becomes the tie
+           partner. Stored as an array of candidate names. When the
+           saved order is invalid (e.g. the candidate count changed and
+           the order fell back to the default), ties reset too. */
+        var LS_MY_TIES = "oshi_ranking_my_ties";
+        var myTies = loadMyTies();
+
+        function loadMyTies() {
+          var out = {};
+          if (!myOrderWasValid) return out;
+          try {
+            var raw = localStorage.getItem(LS_MY_TIES);
+            if (raw) {
+              var arr = JSON.parse(raw);
+              if (Object.prototype.toString.call(arr) === "[object Array]") {
+                arr.forEach(function (c) {
+                  if (CANDIDATES.indexOf(c) !== -1) out[c] = true;
+                });
+              }
+            }
+          } catch (e) { /* ignore */ }
+          return out;
+        }
+
+        function saveMyTies() {
+          try {
+            localStorage.setItem(LS_MY_TIES, JSON.stringify(Object.keys(myTies)));
+          } catch (e) { /* ignore */ }
+        }
+
+        function toggleTie(candidate) {
+          if (myTies[candidate]) { delete myTies[candidate]; } else { myTies[candidate] = true; }
+          saveMyTies();
+          renderMyRanking();
+        }
+
+        /* Competition ranking ("1224" style): a tied character takes
+           the rank of the character above it, everyone else takes
+           their 1-based position, so ranks skip after a tie group. */
+        function computeMyRanks() {
+          var ranks = [];
+          for (var i = 0; i < myOrder.length; i++) {
+            if (i > 0 && myTies[myOrder[i]]) ranks.push(ranks[i - 1]);
+            else ranks.push(i + 1);
+          }
+          return ranks;
         }
 
         function swapInOrder(a, b) {
@@ -1881,10 +2133,14 @@
         function renderMyRanking() {
           myRankingList.innerHTML = "";
           var vis = visibleMyList();
+          var myRanks = computeMyRanks();
+          var myRankCounts = {};
+          myRanks.forEach(function (r) { myRankCounts[r] = (myRankCounts[r] || 0) + 1; });
           var lastGroup = null;
           myOrder.forEach(function (c, idx) {
             if (!matchesMySearch(c)) return;
-            var rank = idx + 1;
+            var rank = myRanks[idx];
+            var inTieGroup = myRankCounts[rank] > 1;
             var vidx = vis.indexOf(c);
             var parts = splitName(c);
             var grp = CANDIDATE_GROUP[c] || null;
@@ -1897,7 +2153,7 @@
             if (grp) lastGroup = grp;
 
             var row = document.createElement("div");
-            row.className = "rank-row" + (rank <= 3 ? " top" + rank : "");
+            row.className = "rank-row" + (rank <= 3 ? " top" + rank : "") + (inTieGroup ? " tie-group" : "");
             row.setAttribute("data-candidate", c);
 
             var head = document.createElement("div");
@@ -1983,6 +2239,18 @@
             jump.appendChild(jumpInput);
             jump.appendChild(jumpUnit);
             jump.appendChild(jumpBtn);
+            if (idx > 0) {
+              var tieBtn = document.createElement("button");
+              tieBtn.type = "button";
+              tieBtn.className = "tie-btn" + (myTies[c] ? " is-on" : "");
+              tieBtn.textContent = myTies[c] ? "同率：オン" : "同率：オフ";
+              tieBtn.setAttribute("aria-pressed", myTies[c] ? "true" : "false");
+              tieBtn.setAttribute("aria-label", parts.name + "を1つ上のキャラと同率にする");
+              (function (cand) {
+                tieBtn.addEventListener("click", function () { toggleTie(cand); });
+              })(c);
+              jump.appendChild(tieBtn);
+            }
             (function (cand, input) {
               jump.addEventListener("submit", function (ev) {
                 ev.preventDefault();
@@ -1997,21 +2265,275 @@
           mySearchEmptyBox.classList.toggle("hidden", !(mySearchQuery && vis.length === 0));
         }
 
+        /* ---- tier list (personal, saved in this browser only) ----
+           tierMap maps a candidate name to its tier ("S".."D").
+           Unlike the personal ranking order, assignments are kept
+           per candidate, so if the candidate list changes, surviving
+           candidates keep their tiers and only removed ones drop. */
+        var LS_TIER = "oshi_ranking_tier";
+        var TIER_NAMES = ["S", "A", "B", "C", "D"];
+        var tierBoard = document.getElementById("tierBoard");
+        var tierActions = document.getElementById("tierActions");
+        var tierPool = document.getElementById("tierPool");
+        var tierSearchInput = document.getElementById("tierSearchInput");
+        var tierSearchClear = document.getElementById("tierSearchClear");
+        var tierSearchEmptyBox = document.getElementById("tierSearchEmptyBox");
+        var resetTierBtn = document.getElementById("resetTierBtn");
+        var tierMap = loadTierMap();
+        var tierSelected = null;
+        var tierSearchQuery = "";
+
+        function loadTierMap() {
+          var out = {};
+          try {
+            var raw = localStorage.getItem(LS_TIER);
+            if (raw) {
+              var obj = JSON.parse(raw);
+              if (obj && typeof obj === "object") {
+                Object.keys(obj).forEach(function (k) {
+                  if (CANDIDATES.indexOf(k) !== -1 && TIER_NAMES.indexOf(obj[k]) !== -1) {
+                    out[k] = obj[k];
+                  }
+                });
+              }
+            }
+          } catch (e) { /* ignore */ }
+          return out;
+        }
+
+        function saveTierMap() {
+          try {
+            localStorage.setItem(LS_TIER, JSON.stringify(tierMap));
+          } catch (e) { /* ignore */ }
+        }
+
+        function matchesTierSearch(c) {
+          if (!tierSearchQuery) return true;
+          return c.toLowerCase().indexOf(tierSearchQuery) !== -1;
+        }
+
+        function setTier(candidate, tier) {
+          if (tier) { tierMap[candidate] = tier; } else { delete tierMap[candidate]; }
+          saveTierMap();
+          renderTierAll();
+        }
+
+        function selectTierChar(candidate) {
+          tierSelected = (tierSelected === candidate) ? null : candidate;
+          renderTierAll();
+          if (tierSelected && !tierActions.classList.contains("hidden")) {
+            tierActions.scrollIntoView({ block: "nearest" });
+          }
+        }
+
+        function renderTierBoard() {
+          tierBoard.innerHTML = "";
+          TIER_NAMES.forEach(function (t) {
+            var row = document.createElement("div");
+            row.className = "tier-row";
+            row.setAttribute("data-tier", t);
+
+            var label = document.createElement("div");
+            label.className = "tier-label";
+            label.textContent = t;
+
+            var cells = document.createElement("div");
+            cells.className = "tier-cells";
+            var members = CANDIDATES.filter(function (c) { return tierMap[c] === t; });
+            if (members.length === 0) {
+              var em = document.createElement("span");
+              em.className = "tier-empty";
+              em.textContent = "まだいません";
+              cells.appendChild(em);
+            }
+            members.forEach(function (c) {
+              var parts = splitName(c);
+              var chip = document.createElement("button");
+              chip.type = "button";
+              chip.className = "tier-chip" + (tierSelected === c ? " is-selected" : "");
+              chip.setAttribute("aria-label", parts.name + "のティアを変更する");
+              chip.appendChild(createAvatar(c));
+              var nm = document.createElement("span");
+              nm.className = "chip-name";
+              nm.textContent = parts.name;
+              chip.appendChild(nm);
+              (function (cand) {
+                chip.addEventListener("click", function () { selectTierChar(cand); });
+              })(c);
+              cells.appendChild(chip);
+            });
+
+            row.appendChild(label);
+            row.appendChild(cells);
+            tierBoard.appendChild(row);
+          });
+        }
+
+        function renderTierActions() {
+          tierActions.innerHTML = "";
+          if (!tierSelected || CANDIDATES.indexOf(tierSelected) === -1) {
+            tierActions.classList.add("hidden");
+            return;
+          }
+          tierActions.classList.remove("hidden");
+          var parts = splitName(tierSelected);
+          var cur = tierMap[tierSelected] || null;
+
+          var label = document.createElement("span");
+          label.className = "ta-label";
+          label.textContent = parts.name;
+          if (cur) {
+            var curEl = document.createElement("span");
+            curEl.className = "ta-cur";
+            curEl.textContent = "現在：" + cur + "ティア";
+            label.appendChild(curEl);
+          }
+          tierActions.appendChild(label);
+
+          TIER_NAMES.forEach(function (t) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "tier-pick-btn";
+            b.setAttribute("data-tier", t);
+            b.textContent = t;
+            b.disabled = cur === t;
+            b.setAttribute("aria-label", parts.name + "を" + t + "ティアに入れる");
+            (function (tier) {
+              b.addEventListener("click", function () { setTier(tierSelected, tier); });
+            })(t);
+            tierActions.appendChild(b);
+          });
+
+          if (cur) {
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "tier-remove-btn";
+            rm.textContent = "外す";
+            rm.setAttribute("aria-label", parts.name + "をティア表から外す");
+            rm.addEventListener("click", function () { setTier(tierSelected, null); });
+            tierActions.appendChild(rm);
+          }
+
+          var close = document.createElement("button");
+          close.type = "button";
+          close.className = "tier-close-btn";
+          close.textContent = "閉じる";
+          close.addEventListener("click", function () {
+            tierSelected = null;
+            renderTierAll();
+          });
+          tierActions.appendChild(close);
+        }
+
+        function renderTierPool() {
+          tierPool.innerHTML = "";
+          var visibleCount = 0;
+          GROUPS.forEach(function (g) {
+            var members = g.members ? g.members : g.names.map(function (n) { return n + (g.suffix || WT); });
+            var visibleMembers = members.filter(matchesTierSearch);
+            if (visibleMembers.length === 0) return;
+            visibleCount += visibleMembers.length;
+            if (g.label) {
+              var gh = document.createElement("h3");
+              gh.className = "group-heading";
+              gh.textContent = g.label;
+              tierPool.appendChild(gh);
+            }
+            var sub = document.createElement("div");
+            sub.className = "vote-subgrid";
+            visibleMembers.forEach(function (c) {
+              var parts = splitName(c);
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "vote-card" + (tierSelected === c ? " is-mine" : "");
+              btn.setAttribute("aria-label", parts.name + "のティアを選ぶ");
+
+              var meta = document.createElement("span");
+              meta.className = "meta";
+              var nm = document.createElement("span");
+              nm.className = "cname";
+              nm.textContent = parts.name;
+              var wk = document.createElement("span");
+              wk.className = "cwork";
+              wk.textContent = parts.work;
+              meta.appendChild(nm);
+              meta.appendChild(wk);
+
+              btn.appendChild(createAvatar(c));
+              btn.appendChild(meta);
+              if (tierMap[c]) {
+                var tag = document.createElement("span");
+                tag.className = "tier-tag";
+                tag.setAttribute("data-tier", tierMap[c]);
+                tag.textContent = tierMap[c];
+                btn.appendChild(tag);
+              }
+              (function (cand) {
+                btn.addEventListener("click", function () { selectTierChar(cand); });
+              })(c);
+              sub.appendChild(btn);
+            });
+            tierPool.appendChild(sub);
+          });
+          tierSearchEmptyBox.classList.toggle("hidden", !(tierSearchQuery && visibleCount === 0));
+        }
+
+        function renderTierAll() {
+          renderTierBoard();
+          renderTierActions();
+          renderTierPool();
+        }
+
+        resetTierBtn.addEventListener("click", function () {
+          tierMap = {};
+          tierSelected = null;
+          saveTierMap();
+          renderTierAll();
+        });
+
+        var tierSearchComposing = false;
+        function applyTierSearch() {
+          /* Same IME-safe pattern as the other search boxes: the input
+             is static and never recreated, so focus/IME survive. */
+          tierSearchQuery = tierSearchInput.value.trim().toLowerCase();
+          tierSearchClear.classList.toggle("hidden", tierSearchInput.value === "");
+          renderTierPool();
+        }
+        tierSearchInput.addEventListener("compositionstart", function () { tierSearchComposing = true; });
+        tierSearchInput.addEventListener("compositionend", function () {
+          tierSearchComposing = false;
+          applyTierSearch();
+        });
+        tierSearchInput.addEventListener("input", function (e) {
+          if (tierSearchComposing || e.isComposing) return;
+          applyTierSearch();
+        });
+        tierSearchClear.addEventListener("click", function () {
+          tierSearchComposing = false;
+          tierSearchInput.value = "";
+          applyTierSearch();
+          tierSearchInput.focus();
+        });
+
         function showTab(which) {
           var isAll = which === "all";
           var isMine = which === "mine";
+          var isTier = which === "tier";
           var isHowto = which === "howto";
           var isComments = which === "comments";
           tabAll.classList.toggle("is-active", isAll);
           tabMine.classList.toggle("is-active", isMine);
+          tabTier.classList.toggle("is-active", isTier);
           tabHowto.classList.toggle("is-active", isHowto);
           tabComments.classList.toggle("is-active", isComments);
           tabAll.setAttribute("aria-selected", isAll ? "true" : "false");
           tabMine.setAttribute("aria-selected", isMine ? "true" : "false");
+          tabTier.setAttribute("aria-selected", isTier ? "true" : "false");
           tabHowto.setAttribute("aria-selected", isHowto ? "true" : "false");
           tabComments.setAttribute("aria-selected", isComments ? "true" : "false");
           panelAll.classList.toggle("hidden", !isAll);
           panelMine.classList.toggle("hidden", !isMine);
+          panelTier.classList.toggle("hidden", !isTier);
           panelHowto.classList.toggle("hidden", !isHowto);
           panelComments.classList.toggle("hidden", !isComments);
           if (isComments && !commentsLoaded) fetchComments();
@@ -2019,6 +2541,7 @@
 
         tabAll.addEventListener("click", function () { showTab("all"); });
         tabMine.addEventListener("click", function () { showTab("mine"); });
+        tabTier.addEventListener("click", function () { showTab("tier"); });
         tabHowto.addEventListener("click", function () { showTab("howto"); });
         tabComments.addEventListener("click", function () { showTab("comments"); });
 
@@ -2389,7 +2912,9 @@
         });
         resetMyBtn.addEventListener("click", function () {
           myOrder = CANDIDATES.slice();
+          myTies = {};
           saveMyOrder();
+          saveMyTies();
           renderMyRanking();
         });
 
@@ -2419,6 +2944,7 @@
 
         renderVoteGrid();
         renderMyRanking();
+        renderTierAll();
         fetchVotes(true);
       })();
     </script>
