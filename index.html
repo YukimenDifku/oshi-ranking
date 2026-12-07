@@ -148,6 +148,7 @@
         font-size: 1rem;
         color: var(--text);
         padding: 12px 0;
+        ime-mode: active;
       }
       .search-input::placeholder { color: var(--text-sub); }
       .search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -618,6 +619,115 @@
         .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
       }
 
+      /* ---- hamburger menu ---- */
+      .menu-btn {
+        position: fixed;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: 10px;
+        z-index: 60;
+        width: 46px;
+        min-height: 46px;
+        padding: 0;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .menu-btn:active { background: var(--accent-soft); }
+      .menu-btn svg { display: block; }
+      .menu-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        background: rgba(43, 26, 32, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      .menu-overlay.is-open { opacity: 1; pointer-events: auto; }
+      .drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 80;
+        width: min(300px, 82vw);
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        box-shadow: 4px 0 24px rgba(230, 62, 115, 0.15);
+        transform: translateX(-105%);
+        transition: transform 0.28s ease;
+        display: flex;
+        flex-direction: column;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 20px;
+        overflow-y: auto;
+      }
+      .drawer.is-open { transform: translateX(0); }
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 4px 12px;
+      }
+      .drawer-title { font-size: 1.05rem; font-weight: 800; }
+      .drawer-title .heart { color: var(--accent); }
+      .drawer-close {
+        flex: none;
+        width: 2.5rem;
+        min-height: 2.5rem;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .drawer-close:active { background: var(--accent); color: #fff; }
+      .drawer-nav { display: flex; flex-direction: column; gap: 6px; }
+      .drawer-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 14px;
+        border: none;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text);
+        font-size: 1rem;
+        font-weight: 700;
+        text-align: left;
+        text-decoration: none;
+      }
+      .drawer-item:hover { background: var(--surface-2); }
+      .drawer-item:active { background: var(--accent-soft); }
+      .drawer-item .drawer-arrow {
+        margin-left: auto;
+        color: var(--text-sub);
+        font-weight: 400;
+      }
+      .drawer-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 10px 4px;
+      }
+      @media (max-width: 640px) {
+        header.page-head { padding-top: 44px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .drawer, .menu-overlay { transition: none; }
+      }
+
       footer {
         margin-top: 36px;
         text-align: center;
@@ -634,6 +744,25 @@
     </style>
   </head>
   <body>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>
+    </button>
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <aside class="drawer" id="drawer" aria-label="ショートカットメニュー" aria-hidden="true" inert>
+      <div class="drawer-head">
+        <span class="drawer-title">推しキャラ<span class="heart">♥</span>ランキング</span>
+        <button type="button" class="drawer-close" id="drawerClose" aria-label="メニューを閉じる">×</button>
+      </div>
+      <nav class="drawer-nav">
+        <button type="button" class="drawer-item" data-menu-tab="all">みんなのランキング</button>
+        <button type="button" class="drawer-item" data-menu-tab="mine">自分のランキング</button>
+        <button type="button" class="drawer-item" data-menu-tab="howto">使い方</button>
+        <hr class="drawer-divider" />
+        <a class="drawer-item" href="https://yukimendifku.github.io/aimy-iine-tracker/" target="_blank" rel="noopener">Aimyいいね記録帳<span class="drawer-arrow" aria-hidden="true">↗</span></a>
+        <button type="button" class="drawer-item" id="menuTopBtn">ページの先頭へ戻る</button>
+      </nav>
+    </aside>
+
     <div class="wrap">
       <header class="page-head">
         <h1>推しキャラ<span class="heart">♥</span>ランキング</h1>
@@ -654,7 +783,7 @@
 
       <div class="search-box">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21.5" y2="21.5"/></svg>
-        <input type="search" class="search-input" id="searchInput" placeholder="キャラ名・作品名で検索" aria-label="キャラ名・作品名で検索" autocomplete="off" />
+        <input type="text" lang="ja" class="search-input" id="searchInput" placeholder="キャラ名・作品名で検索" aria-label="キャラ名・作品名で検索" autocomplete="off" spellcheck="false" />
         <button type="button" class="search-clear hidden" id="searchClear" aria-label="検索をクリア">×</button>
       </div>
 
@@ -685,7 +814,7 @@
       <div id="panelMine" role="tabpanel" aria-labelledby="tabMine" class="hidden">
         <div class="search-box">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21.5" y2="21.5"/></svg>
-          <input type="search" class="search-input" id="mySearchInput" placeholder="キャラ名・作品名で検索" aria-label="自分のランキングをキャラ名・作品名で検索" autocomplete="off" />
+          <input type="text" lang="ja" class="search-input" id="mySearchInput" placeholder="キャラ名・作品名で検索" aria-label="自分のランキングをキャラ名・作品名で検索" autocomplete="off" spellcheck="false" />
           <button type="button" class="search-clear hidden" id="mySearchClear" aria-label="検索をクリア">×</button>
         </div>
         <section aria-labelledby="myHeading">
@@ -1303,14 +1432,30 @@
           });
         }
 
+        var searchComposing = false;
         function applySearch() {
+          /* The search box itself lives outside voteGrid / rankingList and is
+             never recreated here, so focus and IME state are preserved. */
           searchQuery = searchInput.value.trim().toLowerCase();
           searchClear.classList.toggle("hidden", searchInput.value === "");
           renderVoteGrid();
           renderRanking();
         }
-        searchInput.addEventListener("input", applySearch);
+        searchInput.addEventListener("compositionstart", function () { searchComposing = true; });
+        searchInput.addEventListener("compositionend", function () {
+          searchComposing = false;
+          applySearch();
+        });
+        searchInput.addEventListener("input", function (e) {
+          /* While IME composition is in progress, do not re-render the lists:
+             re-rendering mid-conversion can cancel the conversion and reset
+             the IME to alphanumeric mode on Windows. Filter on compositionend
+             (and on non-composing input such as direct alphanumeric typing). */
+          if (searchComposing || e.isComposing) return;
+          applySearch();
+        });
         searchClear.addEventListener("click", function () {
+          searchComposing = false;
           searchInput.value = "";
           applySearch();
           searchInput.focus();
@@ -1641,19 +1786,66 @@
         tabAll.addEventListener("click", function () { showTab("all"); });
         tabMine.addEventListener("click", function () { showTab("mine"); });
         tabHowto.addEventListener("click", function () { showTab("howto"); });
+
+        /* ---- hamburger menu (shortcuts) ---- */
+        var menuBtn = document.getElementById("menuBtn");
+        var drawer = document.getElementById("drawer");
+        var menuOverlay = document.getElementById("menuOverlay");
+        var drawerClose = document.getElementById("drawerClose");
+        var menuTopBtn = document.getElementById("menuTopBtn");
+        var menuOpen = false;
+
+        function setMenu(open) {
+          menuOpen = open;
+          drawer.classList.toggle("is-open", open);
+          menuOverlay.classList.toggle("is-open", open);
+          drawer.setAttribute("aria-hidden", open ? "false" : "true");
+          if (open) { drawer.removeAttribute("inert"); } else { drawer.setAttribute("inert", ""); }
+          menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          menuBtn.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+        }
+        menuBtn.addEventListener("click", function () { setMenu(!menuOpen); });
+        drawerClose.addEventListener("click", function () { setMenu(false); });
+        menuOverlay.addEventListener("click", function () { setMenu(false); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && menuOpen) setMenu(false);
+        });
+        var menuTabBtns = drawer.querySelectorAll("[data-menu-tab]");
+        Array.prototype.forEach.call(menuTabBtns, function (btn) {
+          btn.addEventListener("click", function () {
+            showTab(btn.getAttribute("data-menu-tab"));
+            setMenu(false);
+          });
+        });
+        menuTopBtn.addEventListener("click", function () {
+          setMenu(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
         resetMyBtn.addEventListener("click", function () {
           myOrder = CANDIDATES.slice();
           saveMyOrder();
           renderMyRanking();
         });
 
+        var mySearchComposing = false;
         function applyMySearch() {
+          /* Same as the main search: the input element is static and is
+             never recreated by renderMyRanking(), so focus/IME survive. */
           mySearchQuery = mySearchInput.value.trim().toLowerCase();
           mySearchClear.classList.toggle("hidden", mySearchInput.value === "");
           renderMyRanking();
         }
-        mySearchInput.addEventListener("input", applyMySearch);
+        mySearchInput.addEventListener("compositionstart", function () { mySearchComposing = true; });
+        mySearchInput.addEventListener("compositionend", function () {
+          mySearchComposing = false;
+          applyMySearch();
+        });
+        mySearchInput.addEventListener("input", function (e) {
+          if (mySearchComposing || e.isComposing) return;
+          applyMySearch();
+        });
         mySearchClear.addEventListener("click", function () {
+          mySearchComposing = false;
           mySearchInput.value = "";
           applyMySearch();
           mySearchInput.focus();
