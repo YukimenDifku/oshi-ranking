@@ -124,6 +124,51 @@
       .refresh-btn:active { background: var(--accent-soft); }
       .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
+      /* ---- search ---- */
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 16px 0 0;
+        padding: 0 8px 0 14px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+      }
+      .search-box:focus-within { border-color: var(--accent); }
+      .search-box svg { flex: none; color: var(--text-sub); display: block; }
+      .search-input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--text);
+        padding: 12px 0;
+      }
+      .search-input::placeholder { color: var(--text-sub); }
+      .search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+      .search-clear {
+        flex: none;
+        width: 2.25rem;
+        min-height: 2.25rem;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .search-clear:active { background: var(--accent); color: #fff; }
+
       section { margin-top: 28px; }
       section h2 {
         margin: 0 0 4px;
@@ -508,6 +553,12 @@
         <button type="button" class="refresh-btn" id="refreshBtn">↻ 更新</button>
       </div>
 
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21.5" y2="21.5"/></svg>
+        <input type="search" class="search-input" id="searchInput" placeholder="キャラ名・作品名で検索" aria-label="キャラ名・作品名で検索" autocomplete="off" />
+        <button type="button" class="search-clear hidden" id="searchClear" aria-label="検索をクリア">×</button>
+      </div>
+
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
         <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全114人、グループごとに表示しています。</p>
@@ -517,6 +568,7 @@
           <p class="fine-print hidden" id="legacyNote">※ 以前の投票の記録がこのブラウザに残っていないため、変更すると新しい票として登録されます（前の票はそのまま残ります）。</p>
         </div>
         <div class="vote-grid" id="voteGrid"></div>
+        <div class="status-box hidden" id="searchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
         <p class="fine-print">※ 投票は1ブラウザにつき1票までです。投票したあとも「投票を変更する」から何回でも変更できます。</p>
       </section>
 
@@ -526,15 +578,22 @@
         <div class="status-box" id="loadingBox">読み込み中…</div>
         <div class="status-box error hidden" id="errorBox" role="alert"></div>
         <div class="status-box hidden" id="emptyBox">まだ投票がありません。最初の1票を入れてみよう！</div>
+        <div class="status-box hidden" id="rankSearchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
         <div class="ranking-list" id="rankingList"></div>
       </section>
       </div>
 
       <div id="panelMine" role="tabpanel" aria-labelledby="tabMine" class="hidden">
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="21.5" y2="21.5"/></svg>
+          <input type="search" class="search-input" id="mySearchInput" placeholder="キャラ名・作品名で検索" aria-label="自分のランキングをキャラ名・作品名で検索" autocomplete="off" />
+          <button type="button" class="search-clear hidden" id="mySearchClear" aria-label="検索をクリア">×</button>
+        </div>
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
           <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。全114人が対象で、自分だけの1位〜114位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
+          <div class="status-box hidden" id="mySearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
           <div class="my-actions">
             <button type="button" class="reset-btn" id="resetMyBtn">↺ 並び順をリセット</button>
           </div>
@@ -616,6 +675,16 @@
         var changeBtn = document.getElementById("changeBtn");
         var legacyNote = document.getElementById("legacyNote");
         var refreshBtn = document.getElementById("refreshBtn");
+        var searchInput = document.getElementById("searchInput");
+        var searchClear = document.getElementById("searchClear");
+        var searchEmptyBox = document.getElementById("searchEmptyBox");
+        var rankSearchEmptyBox = document.getElementById("rankSearchEmptyBox");
+        var searchQuery = "";
+
+        function matchesSearch(c) {
+          if (!searchQuery) return true;
+          return c.toLowerCase().indexOf(searchQuery) !== -1;
+        }
 
         function splitName(full) {
           var m = full.match(/^(.*)（(.*)）$/);
@@ -683,8 +752,12 @@
         function renderVoteGrid() {
           var voted = getVoted();
           voteGrid.innerHTML = "";
+          var visibleCount = 0;
           GROUPS.forEach(function (g) {
             var members = g.members ? g.members : g.names.map(function (n) { return n + WT; });
+            var visibleMembers = members.filter(matchesSearch);
+            if (visibleMembers.length === 0) return;
+            visibleCount += visibleMembers.length;
             if (g.label) {
               var gh = document.createElement("h3");
               gh.className = "group-heading";
@@ -693,7 +766,7 @@
             }
             var sub = document.createElement("div");
             sub.className = "vote-subgrid";
-            members.forEach(function (c) {
+            visibleMembers.forEach(function (c) {
               var parts = splitName(c);
               var isMine = voted === c;
               var btn = document.createElement("button");
@@ -731,6 +804,7 @@
             });
             voteGrid.appendChild(sub);
           });
+          searchEmptyBox.classList.toggle("hidden", !(searchQuery && visibleCount === 0));
 
           if (voted) {
             votedBanner.innerHTML = "";
@@ -778,7 +852,10 @@
           sorted.forEach(function (c) { if (counts[c] > max) max = counts[c]; });
 
           rankingList.innerHTML = "";
+          var visibleRankCount = 0;
           sorted.forEach(function (c, idx) {
+            if (!matchesSearch(c)) return;
+            visibleRankCount += 1;
             var rank = idx + 1;
             var parts = splitName(c);
             var pct = total > 0 ? (counts[c] / total) * 100 : 0;
@@ -832,7 +909,8 @@
             rankingList.appendChild(row);
           });
 
-          emptyBox.classList.toggle("hidden", total !== 0);
+          emptyBox.classList.toggle("hidden", !(total === 0 && !searchQuery));
+          rankSearchEmptyBox.classList.toggle("hidden", !(searchQuery && visibleRankCount === 0));
         }
 
         function showError(msg) {
@@ -968,6 +1046,19 @@
           });
         }
 
+        function applySearch() {
+          searchQuery = searchInput.value.trim().toLowerCase();
+          searchClear.classList.toggle("hidden", searchInput.value === "");
+          renderVoteGrid();
+          renderRanking();
+        }
+        searchInput.addEventListener("input", applySearch);
+        searchClear.addEventListener("click", function () {
+          searchInput.value = "";
+          applySearch();
+          searchInput.focus();
+        });
+
         refreshBtn.addEventListener("click", function () { fetchVotes(true); });
         changeBtn.addEventListener("click", function () {
           if (voting || !getVoted()) return;
@@ -984,6 +1075,19 @@
         var myRankingList = document.getElementById("myRankingList");
         var resetMyBtn = document.getElementById("resetMyBtn");
         var myOrder = loadMyOrder();
+        var mySearchInput = document.getElementById("mySearchInput");
+        var mySearchClear = document.getElementById("mySearchClear");
+        var mySearchEmptyBox = document.getElementById("mySearchEmptyBox");
+        var mySearchQuery = "";
+
+        function matchesMySearch(c) {
+          if (!mySearchQuery) return true;
+          return c.toLowerCase().indexOf(mySearchQuery) !== -1;
+        }
+
+        function visibleMyList() {
+          return myOrder.filter(matchesMySearch);
+        }
 
         function loadMyOrder() {
           try {
@@ -1006,12 +1110,25 @@
           } catch (e) { /* ignore */ }
         }
 
-        function moveMy(idx, dir) {
-          var j = idx + dir;
-          if (j < 0 || j >= myOrder.length) return;
-          var tmp = myOrder[idx];
-          myOrder[idx] = myOrder[j];
-          myOrder[j] = tmp;
+        function swapInOrder(a, b) {
+          var ia = myOrder.indexOf(a);
+          var ib = myOrder.indexOf(b);
+          if (ia === -1 || ib === -1 || ia === ib) return;
+          var tmp = myOrder[ia];
+          myOrder[ia] = myOrder[ib];
+          myOrder[ib] = tmp;
+        }
+
+        /* Swap a character with the nearest visible neighbour in that
+           direction, exchanging their slots in the full order so hidden
+           characters keep their exact positions. */
+        function swapWithVisibleNeighbor(candidate, dir) {
+          var vis = visibleMyList();
+          var vidx = vis.indexOf(candidate);
+          if (vidx === -1) return;
+          var nb = vis[vidx + dir];
+          if (!nb) return;
+          swapInOrder(candidate, nb);
           saveMyOrder();
           renderMyRanking();
         }
@@ -1030,34 +1147,35 @@
         function onDragMove(e) {
           if (!dragState || e.pointerId !== dragState.pointerId) return;
           if (e.cancelable) e.preventDefault();
-          var idx = myOrder.indexOf(dragState.candidate);
-          if (idx === -1) { endDrag(e); return; }
-          var row = myRows()[idx];
+          var vis = visibleMyList();
+          var vidx = vis.indexOf(dragState.candidate);
+          if (vidx === -1) { endDrag(e); return; }
+          var row = myRows()[vidx];
           if (!row) return;
           var delta = e.clientY - dragState.startY;
           var step = dragState.height + 10; /* row height + list gap */
-          var nbRow = delta > 0 ? myRows()[idx + 1] : (delta < 0 ? myRows()[idx - 1] : null);
+          var nbRow = delta > 0 ? myRows()[vidx + 1] : (delta < 0 ? myRows()[vidx - 1] : null);
           if (nbRow) {
             var dd = Math.abs(nbRow.offsetTop - row.offsetTop);
             if (dd > 0) step = dd;
           }
-          if (delta > step / 2 && idx < myOrder.length - 1) {
-            var t1 = myOrder[idx]; myOrder[idx] = myOrder[idx + 1]; myOrder[idx + 1] = t1;
+          if (delta > step / 2 && vidx < vis.length - 1) {
+            swapInOrder(dragState.candidate, vis[vidx + 1]);
             dragState.startY += step;
             delta = e.clientY - dragState.startY;
             saveMyOrder();
             renderMyRanking();
-            var nr = myRows()[idx + 1];
+            var nr = myRows()[vidx + 1];
             if (nr) { dragState.height = nr.getBoundingClientRect().height; nr.classList.add("is-dragging"); applyDragTransform(nr, delta); }
             return;
           }
-          if (delta < -step / 2 && idx > 0) {
-            var t2 = myOrder[idx]; myOrder[idx] = myOrder[idx - 1]; myOrder[idx - 1] = t2;
+          if (delta < -step / 2 && vidx > 0) {
+            swapInOrder(dragState.candidate, vis[vidx - 1]);
             dragState.startY -= step;
             delta = e.clientY - dragState.startY;
             saveMyOrder();
             renderMyRanking();
-            var nr2 = myRows()[idx - 1];
+            var nr2 = myRows()[vidx - 1];
             if (nr2) { dragState.height = nr2.getBoundingClientRect().height; nr2.classList.add("is-dragging"); applyDragTransform(nr2, delta); }
             return;
           }
@@ -1080,9 +1198,9 @@
           if (dragState) return;
           if (e.pointerType === "mouse" && e.button !== 0) return;
           if (e.cancelable) e.preventDefault();
-          var idx = myOrder.indexOf(candidate);
-          if (idx === -1) return;
-          var row = myRows()[idx];
+          var vidx = visibleMyList().indexOf(candidate);
+          if (vidx === -1) return;
+          var row = myRows()[vidx];
           if (!row) return;
           var rect = row.getBoundingClientRect();
           dragState = { candidate: candidate, pointerId: e.pointerId, startY: e.clientY, height: rect.height };
@@ -1095,9 +1213,9 @@
         }
 
         function refocusHandle(candidate) {
-          var idx = myOrder.indexOf(candidate);
-          if (idx === -1) return;
-          var row = myRows()[idx];
+          var vidx = visibleMyList().indexOf(candidate);
+          if (vidx === -1) return;
+          var row = myRows()[vidx];
           if (!row) return;
           var h = row.querySelector(".drag-handle");
           if (h) h.focus();
@@ -1105,9 +1223,12 @@
 
         function renderMyRanking() {
           myRankingList.innerHTML = "";
+          var vis = visibleMyList();
           var lastGroup = null;
           myOrder.forEach(function (c, idx) {
+            if (!matchesMySearch(c)) return;
             var rank = idx + 1;
+            var vidx = vis.indexOf(c);
             var parts = splitName(c);
             var grp = CANDIDATE_GROUP[c] || null;
             if (grp && grp !== lastGroup) {
@@ -1135,9 +1256,8 @@
             (function (cand) {
               handle.addEventListener("pointerdown", function (ev) { startDrag(ev, cand); });
               handle.addEventListener("keydown", function (ev) {
-                var cur = myOrder.indexOf(cand);
-                if (ev.key === "ArrowUp" && cur > 0) { ev.preventDefault(); moveMy(cur, -1); refocusHandle(cand); }
-                if (ev.key === "ArrowDown" && cur < myOrder.length - 1) { ev.preventDefault(); moveMy(cur, 1); refocusHandle(cand); }
+                if (ev.key === "ArrowUp") { ev.preventDefault(); swapWithVisibleNeighbor(cand, -1); refocusHandle(cand); }
+                if (ev.key === "ArrowDown") { ev.preventDefault(); swapWithVisibleNeighbor(cand, 1); refocusHandle(cand); }
               });
             })(c);
 
@@ -1168,16 +1288,16 @@
             up.type = "button";
             up.className = "move-btn";
             up.textContent = "▲";
-            up.disabled = idx === 0;
+            up.disabled = vidx === 0;
             up.setAttribute("aria-label", parts.name + "を1つ上へ移動");
-            up.addEventListener("click", function () { moveMy(idx, -1); });
+            up.addEventListener("click", function () { swapWithVisibleNeighbor(c, -1); });
             var down = document.createElement("button");
             down.type = "button";
             down.className = "move-btn";
             down.textContent = "▼";
-            down.disabled = idx === myOrder.length - 1;
+            down.disabled = vidx === vis.length - 1;
             down.setAttribute("aria-label", parts.name + "を1つ下へ移動");
-            down.addEventListener("click", function () { moveMy(idx, 1); });
+            down.addEventListener("click", function () { swapWithVisibleNeighbor(c, 1); });
             btns.appendChild(up);
             btns.appendChild(down);
 
@@ -1189,6 +1309,7 @@
             row.appendChild(head);
             myRankingList.appendChild(row);
           });
+          mySearchEmptyBox.classList.toggle("hidden", !(mySearchQuery && vis.length === 0));
         }
 
         function showTab(which) {
@@ -1207,6 +1328,18 @@
           myOrder = CANDIDATES.slice();
           saveMyOrder();
           renderMyRanking();
+        });
+
+        function applyMySearch() {
+          mySearchQuery = mySearchInput.value.trim().toLowerCase();
+          mySearchClear.classList.toggle("hidden", mySearchInput.value === "");
+          renderMyRanking();
+        }
+        mySearchInput.addEventListener("input", applyMySearch);
+        mySearchClear.addEventListener("click", function () {
+          mySearchInput.value = "";
+          applyMySearch();
+          mySearchInput.focus();
         });
 
         renderVoteGrid();
