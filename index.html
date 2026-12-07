@@ -244,6 +244,22 @@
       }
       .voted-banner.show { display: block; }
       .voted-banner .who { color: var(--accent-strong); }
+      .change-area { text-align: center; margin: 0 0 14px; }
+      .change-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 20px;
+        border-radius: 999px;
+        border: 1.5px solid var(--accent);
+        background: transparent;
+        color: var(--accent-strong);
+        font-size: 0.92rem;
+        font-weight: 700;
+      }
+      .change-btn:active { background: var(--accent-soft); }
+      .change-btn:disabled { opacity: 0.55; cursor: wait; }
+      .change-area .fine-print { text-align: center; }
       p.fine-print {
         margin: 10px 0 0;
         font-size: 0.78rem;
@@ -478,8 +494,12 @@
         <h2 id="voteHeading">投票する</h2>
         <p class="note">推しキャラのカードをタップすると、その場で投票されます。</p>
         <div class="voted-banner" id="votedBanner" role="status"></div>
+        <div class="change-area hidden" id="changeArea">
+          <button type="button" class="change-btn" id="changeBtn">投票を変更する</button>
+          <p class="fine-print hidden" id="legacyNote">※ 以前の投票の記録がこのブラウザに残っていないため、変更すると新しい票として登録されます（前の票はそのまま残ります）。</p>
+        </div>
         <div class="vote-grid" id="voteGrid"></div>
-        <p class="fine-print">※ 投票は1ブラウザにつき1票までです。投票後の取り消し・変更はできません。</p>
+        <p class="fine-print">※ 投票は1ブラウザにつき1票までです。投票したあとも「投票を変更する」から何回でも変更できます。</p>
       </section>
 
       <section aria-labelledby="rankHeading">
@@ -521,11 +541,14 @@
         var AVATAR_COLORS = ["#ff5c8a", "#f279a8", "#e86a9e", "#5aa7e8", "#e84f6d", "#8a6fe8", "#4f7de8", "#2fbfae"];
         var LS_VOTED = "oshi_ranking_voted";
         var LS_CANDIDATE = "oshi_ranking_candidate";
+        var LS_TOKEN = "oshi_ranking_voter_token";
+        var LS_VOTE_ID = "oshi_ranking_vote_id";
 
         var counts = {};
         CANDIDATES.forEach(function (c) { counts[c] = 0; });
         var total = 0;
         var voting = false;
+        var changing = false;
 
         var voteGrid = document.getElementById("voteGrid");
         var rankingList = document.getElementById("rankingList");
@@ -534,6 +557,9 @@
         var errorBox = document.getElementById("errorBox");
         var emptyBox = document.getElementById("emptyBox");
         var votedBanner = document.getElementById("votedBanner");
+        var changeArea = document.getElementById("changeArea");
+        var changeBtn = document.getElementById("changeBtn");
+        var legacyNote = document.getElementById("legacyNote");
         var refreshBtn = document.getElementById("refreshBtn");
 
         function splitName(full) {
@@ -559,16 +585,57 @@
           } catch (e) { /* ignore */ }
         }
 
+        function genUUID() {
+          if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+          return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (ch) {
+            var r = (Math.random() * 16) | 0;
+            var v = ch === "x" ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          });
+        }
+
+        function getToken() {
+          try {
+            var t = localStorage.getItem(LS_TOKEN);
+            if (!t) {
+              t = genUUID();
+              localStorage.setItem(LS_TOKEN, t);
+            }
+            return t;
+          } catch (e) { return genUUID(); }
+        }
+
+        function getVoteId() {
+          try { return localStorage.getItem(LS_VOTE_ID); } catch (e) { return null; }
+        }
+
+        function setVoteId(id) {
+          try {
+            if (id !== null && id !== undefined) localStorage.setItem(LS_VOTE_ID, String(id));
+          } catch (e) { /* ignore */ }
+        }
+
+        function sbHeaders(withJson) {
+          var h = {
+            "apikey": ANON_KEY,
+            "Authorization": "Bearer " + ANON_KEY,
+            "x-voter-token": getToken()
+          };
+          if (withJson) h["Content-Type"] = "application/json";
+          return h;
+        }
+
         function renderVoteGrid() {
           var voted = getVoted();
           voteGrid.innerHTML = "";
           CANDIDATES.forEach(function (c, i) {
             var parts = splitName(c);
+            var isMine = voted === c;
             var btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "vote-card" + (voted === c ? " is-mine" : "");
-            btn.disabled = !!voted || voting;
-            btn.setAttribute("aria-label", c + "に投票する");
+            btn.className = "vote-card" + (isMine ? " is-mine" : "");
+            btn.disabled = changing ? (voting || isMine) : (!!voted || voting);
+            btn.setAttribute("aria-label", changing ? c + "に変更する" : c + "に投票する");
 
             var avatar = document.createElement("span");
             avatar.className = "avatar";
@@ -589,31 +656,49 @@
 
             var label = document.createElement("span");
             label.className = "vote-label";
-            label.textContent = voted === c ? "投票済み" : (voting ? "送信中…" : "投票");
+            label.textContent = isMine ? "投票済み" : (voting ? "送信中…" : (changing ? "これに変更" : "投票"));
 
             btn.appendChild(avatar);
             btn.appendChild(meta);
             btn.appendChild(label);
-            btn.addEventListener("click", function () { vote(c); });
+            btn.addEventListener("click", function () { if (changing) { changeVote(c); } else { vote(c); } });
             voteGrid.appendChild(btn);
           });
 
           if (voted) {
             votedBanner.innerHTML = "";
-            var span = document.createElement("span");
-            span.textContent = "あなたは ";
-            var who = document.createElement("span");
-            who.className = "who";
-            who.textContent = voted;
-            var tail = document.createElement("span");
-            tail.textContent = " に投票済みです。応援ありがとう！";
-            votedBanner.appendChild(span);
-            votedBanner.appendChild(who);
-            votedBanner.appendChild(tail);
+            if (changing) {
+              var msg = document.createElement("span");
+              msg.textContent = "変更先のキャラを選んでください（今の投票：";
+              var whoNow = document.createElement("span");
+              whoNow.className = "who";
+              whoNow.textContent = voted;
+              var close = document.createElement("span");
+              close.textContent = "）";
+              votedBanner.appendChild(msg);
+              votedBanner.appendChild(whoNow);
+              votedBanner.appendChild(close);
+            } else {
+              var span = document.createElement("span");
+              span.textContent = "あなたは ";
+              var who = document.createElement("span");
+              who.className = "who";
+              who.textContent = voted;
+              var tail = document.createElement("span");
+              tail.textContent = " に投票済みです。応援ありがとう！";
+              votedBanner.appendChild(span);
+              votedBanner.appendChild(who);
+              votedBanner.appendChild(tail);
+            }
             votedBanner.classList.add("show");
           } else {
             votedBanner.classList.remove("show");
           }
+
+          changeArea.classList.toggle("hidden", !voted);
+          changeBtn.disabled = voting;
+          changeBtn.textContent = changing ? "変更をやめる" : "投票を変更する";
+          legacyNote.classList.toggle("hidden", !(changing && !getVoteId()));
         }
 
         function renderRanking() {
@@ -700,10 +785,7 @@
           refreshBtn.disabled = true;
           return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate&limit=10000", {
             method: "GET",
-            headers: {
-              "apikey": ANON_KEY,
-              "Authorization": "Bearer " + ANON_KEY
-            }
+            headers: sbHeaders(false)
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
@@ -727,25 +809,48 @@
           });
         }
 
+        function postVote(candidate) {
+          var headers = sbHeaders(true);
+          headers["Prefer"] = "return=representation";
+          return fetch(SUPABASE_URL + "/rest/v1/votes", {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify({ candidate: candidate, voter: getToken() })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
+          }).then(function (rows) {
+            if (rows && rows.length && rows[0] && rows[0].id !== undefined && rows[0].id !== null) {
+              setVoteId(rows[0].id);
+            }
+          });
+        }
+
+        function patchVote(id, candidate) {
+          var headers = sbHeaders(true);
+          headers["Prefer"] = "return=representation";
+          return fetch(SUPABASE_URL + "/rest/v1/votes?id=eq." + encodeURIComponent(id), {
+            method: "PATCH",
+            headers: headers,
+            body: JSON.stringify({ candidate: candidate })
+          }).then(function (res) {
+            if (!res.ok) return false;
+            return res.json().catch(function () { return null; }).then(function (rows) {
+              return !!(rows && rows.length);
+            });
+          }).catch(function () { return false; });
+        }
+
         function vote(candidate) {
           if (voting || getVoted()) return;
           voting = true;
           renderVoteGrid();
-          fetch(SUPABASE_URL + "/rest/v1/votes", {
-            method: "POST",
-            headers: {
-              "apikey": ANON_KEY,
-              "Authorization": "Bearer " + ANON_KEY,
-              "Content-Type": "application/json",
-              "Prefer": "return=minimal"
-            },
-            body: JSON.stringify({ candidate: candidate })
-          }).then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
+          postVote(candidate).then(function () {
             setVoted(candidate);
             counts[candidate] += 1;
             total += 1;
             voting = false;
+            hideError();
             renderVoteGrid();
             renderRanking();
             return fetchVotes(false);
@@ -756,7 +861,52 @@
           });
         }
 
+        function changeVote(candidate) {
+          var prev = getVoted();
+          if (voting || !prev) return;
+          if (candidate === prev) { changing = false; renderVoteGrid(); return; }
+          voting = true;
+          renderVoteGrid();
+          var id = getVoteId();
+          var becameFresh = false;
+          var task;
+          if (id) {
+            task = patchVote(id, candidate).then(function (ok) {
+              if (!ok) { becameFresh = true; return postVote(candidate); }
+            });
+          } else {
+            /* voted before this feature existed: no saved row id, register as a new vote */
+            becameFresh = true;
+            task = postVote(candidate);
+          }
+          task.then(function () {
+            setVoted(candidate);
+            if (becameFresh) {
+              counts[candidate] += 1;
+              total += 1;
+            } else {
+              if (counts[prev] > 0) counts[prev] -= 1;
+              counts[candidate] += 1;
+            }
+            voting = false;
+            changing = false;
+            hideError();
+            renderVoteGrid();
+            renderRanking();
+            return fetchVotes(false);
+          }).catch(function () {
+            voting = false;
+            renderVoteGrid();
+            showError("投票の変更に失敗しました。通信環境を確認してもう一度お試しください。");
+          });
+        }
+
         refreshBtn.addEventListener("click", function () { fetchVotes(true); });
+        changeBtn.addEventListener("click", function () {
+          if (voting || !getVoted()) return;
+          changing = !changing;
+          renderVoteGrid();
+        });
 
         /* ---- my ranking (personal, saved in this browser only) ---- */
         var LS_MY_ORDER = "oshi_ranking_my_order";
