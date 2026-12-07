@@ -252,6 +252,31 @@
         box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
       }
       .work-chip.is-active:active { background: var(--accent-strong); }
+      .work-chip .chip-arrow {
+        flex: none;
+        font-size: 0.72rem;
+        margin-left: 7px;
+        transition: transform 0.2s ease;
+      }
+      .work-chip[aria-expanded="true"] .chip-arrow { transform: rotate(180deg); }
+      .work-subchips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 2px 0 0;
+        padding: 12px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        max-width: 100%;
+      }
+      .work-subchips .work-subchips-label {
+        flex: 0 0 100%;
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--text-sub);
+        line-height: 1.5;
+      }
       .group-heading, .vote-card { scroll-margin-top: 14px; }
 
       section { margin-top: 38px; }
@@ -1477,6 +1502,7 @@
         <span class="work-filter-arrow" aria-hidden="true">▼</span>
       </button>
       <div class="work-chips hidden" id="workChips" role="group" aria-label="作品名で絞り込み"></div>
+      <div class="work-subchips hidden" id="precureSubChips" role="group" aria-label="プリキュアの作品名で絞り込み"></div>
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
@@ -1583,6 +1609,7 @@
             <article class="howto-card">
               <h3>作品名で絞り込み</h3>
               <p>「みんなのランキング」タブの検索欄の下にある「作品名で絞り込み」ボタンをタップすると、作品名のチップ（ボタン）の一覧が開きます。もう1回タップすると閉じます。</p>
+              <p>プリキュアの各作品は数が多いため、チップ一覧では「プリキュア」の1チップにまとまっています。「プリキュア」チップをタップすると、その下にプリキュア各作品のチップが展開します（もう1回タップすると閉じます）。先頭の「プリキュア全部」をタップすると、プリキュアの全作品をまとめて絞り込めます。</p>
               <p>作品名のチップをタップすると、その作品だけに絞り込めます。投票するキャラの一覧も、下の集計ランキングも、その作品だけの表示になります。絞り込み中は、ボタンに選択中の作品名が表示され、ボタンとチップがピンク色になります。</p>
               <p>選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると、絞り込みが解除されて全作品の表示に戻ります。</p>
               <p class="howto-sub">検索欄に入力したキーワードと組み合わせて使うこともできます（例：作品で絞り込んだうえで、さらにキャラ名で検索）。</p>
@@ -2502,6 +2529,7 @@
         var searchEmptyBox = document.getElementById("searchEmptyBox");
         var rankSearchEmptyBox = document.getElementById("rankSearchEmptyBox");
         var workChipsEl = document.getElementById("workChips");
+        var precureSubChipsEl = document.getElementById("precureSubChips");
         var workFilterToggle = document.getElementById("workFilterToggle");
         var workFilterLabel = document.getElementById("workFilterLabel");
         var searchQuery = "";
@@ -2590,8 +2618,23 @@
           if (w && WORKS.indexOf(w) === -1) WORKS.push(w);
         });
 
+        /* プリキュア系の作品は数が多いため、絞り込みチップでは
+           「プリキュア」の1チップにまとめ、その下に各作品の
+           サブチップを展開する。判定は作品名に「プリキュア」または
+           「ぷりきゅあ」を含むかどうかで行い、候補データにある
+           プリキュア系の作品をすべて拾う。PRECURE_ALL は
+           「プリキュア全部」（全プリキュア作品まとめて絞り込み）を
+           表す特別な選択値。 */
+        var PRECURE_ALL = "__precure_all__";
+        function isPrecureWork(work) {
+          return !!work && (work.indexOf("プリキュア") !== -1 || work.indexOf("ぷりきゅあ") !== -1);
+        }
+        var PRECURE_WORKS = WORKS.filter(isPrecureWork);
+
         function matchesSearch(c) {
-          if (selectedWork && splitName(c).work !== selectedWork) return false;
+          if (selectedWork === PRECURE_ALL) {
+            if (!isPrecureWork(splitName(c).work)) return false;
+          } else if (selectedWork && splitName(c).work !== selectedWork) return false;
           if (!searchQuery) return true;
           return SEARCH_TEXT[c].indexOf(searchQuery) !== -1;
         }
@@ -3034,6 +3077,10 @@
         /* ---- 作品名で絞り込み（開閉式） ----
            検索欄の下に「作品名で絞り込み」ボタンを1つ置き、タップで
            「すべて」＋作品名ごとのチップ一覧を開閉する。
+           プリキュア系の作品は数が多いためバラバラには並べず、
+           「プリキュア」チップ1つにまとめる。そのチップをタップすると
+           下にプリキュア各作品のサブチップが展開し、先頭の
+           「プリキュア全部」で全プリキュア作品をまとめて絞り込める。
            チップをタップするとその作品だけに絞り込み（投票カード一覧と
            集計ランキングの両方に効く。検索キーワードとの併用も可）。
            絞り込み中はボタンに選択中の作品名を表示し、ボタンがピンクになる。
@@ -3041,23 +3088,40 @@
            絞り込みを解除して全表示に戻る。 */
         var workChipBtns = [];
         var workChipsOpen = false;
+        var precureOpen = false;
+        var precureParentBtn = null;
+        function syncPrecureSubChips() {
+          var show = workChipsOpen && precureOpen && PRECURE_WORKS.length > 0;
+          if (precureSubChipsEl) precureSubChipsEl.classList.toggle("hidden", !show);
+          if (precureParentBtn) precureParentBtn.setAttribute("aria-expanded", precureOpen ? "true" : "false");
+        }
         function updateWorkChips() {
           workChipBtns.forEach(function (entry) {
             var isActive = entry.work === selectedWork;
             entry.btn.classList.toggle("is-active", isActive);
             entry.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
           });
+          if (precureParentBtn) {
+            var precureActive = selectedWork === PRECURE_ALL || isPrecureWork(selectedWork);
+            precureParentBtn.classList.toggle("is-active", precureActive);
+            precureParentBtn.setAttribute("aria-pressed", precureActive ? "true" : "false");
+          }
           if (workFilterToggle && workFilterLabel) {
             workFilterToggle.classList.toggle("is-active", !!selectedWork);
-            workFilterLabel.textContent = selectedWork
-              ? "作品名で絞り込み：" + selectedWork
-              : "作品名で絞り込み";
+            if (selectedWork === PRECURE_ALL) {
+              workFilterLabel.textContent = "作品名で絞り込み：プリキュア全部";
+            } else {
+              workFilterLabel.textContent = selectedWork
+                ? "作品名で絞り込み：" + selectedWork
+                : "作品名で絞り込み";
+            }
           }
         }
         function setWorkChipsOpen(open) {
           workChipsOpen = open;
           if (workChipsEl) workChipsEl.classList.toggle("hidden", !open);
           if (workFilterToggle) workFilterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          syncPrecureSubChips();
         }
         if (workFilterToggle) {
           workFilterToggle.addEventListener("click", function () {
@@ -3090,7 +3154,9 @@
         function buildWorkChips() {
           if (!workChipsEl) return;
           workChipsEl.innerHTML = "";
+          if (precureSubChipsEl) precureSubChipsEl.innerHTML = "";
           workChipBtns = [];
+          precureParentBtn = null;
           var allBtn = document.createElement("button");
           allBtn.type = "button";
           allBtn.className = "work-chip";
@@ -3099,7 +3165,37 @@
           allBtn.addEventListener("click", function () { onWorkChipClick("", allBtn); });
           workChipsEl.appendChild(allBtn);
           workChipBtns.push({ work: "", btn: allBtn });
+          var precureInserted = false;
           WORKS.forEach(function (work) {
+            if (isPrecureWork(work)) {
+              /* プリキュア系の作品は個別には並べず、最初の1つの位置に
+                 「プリキュア」チップを置いて代表させる。各作品は
+                 サブチップ側に並べる。 */
+              if (!precureInserted) {
+                precureInserted = true;
+                var parentBtn = document.createElement("button");
+                parentBtn.type = "button";
+                parentBtn.className = "work-chip";
+                parentBtn.setAttribute("aria-label", "プリキュアの作品名を展開");
+                parentBtn.setAttribute("aria-expanded", "false");
+                parentBtn.setAttribute("aria-controls", "precureSubChips");
+                var parentLabel = document.createElement("span");
+                parentLabel.textContent = "プリキュア";
+                var parentArrow = document.createElement("span");
+                parentArrow.className = "chip-arrow";
+                parentArrow.setAttribute("aria-hidden", "true");
+                parentArrow.textContent = "▼";
+                parentBtn.appendChild(parentLabel);
+                parentBtn.appendChild(parentArrow);
+                parentBtn.addEventListener("click", function () {
+                  precureOpen = !precureOpen;
+                  syncPrecureSubChips();
+                });
+                workChipsEl.appendChild(parentBtn);
+                precureParentBtn = parentBtn;
+              }
+              return;
+            }
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "work-chip";
@@ -3109,7 +3205,32 @@
             workChipsEl.appendChild(btn);
             workChipBtns.push({ work: work, btn: btn });
           });
+          if (precureSubChipsEl && PRECURE_WORKS.length > 0) {
+            var subLabel = document.createElement("span");
+            subLabel.className = "work-subchips-label";
+            subLabel.textContent = "プリキュアの作品名";
+            precureSubChipsEl.appendChild(subLabel);
+            var allPcBtn = document.createElement("button");
+            allPcBtn.type = "button";
+            allPcBtn.className = "work-chip";
+            allPcBtn.textContent = "プリキュア全部";
+            allPcBtn.setAttribute("aria-label", "プリキュアの全作品を表示");
+            allPcBtn.addEventListener("click", function () { onWorkChipClick(PRECURE_ALL, allPcBtn); });
+            precureSubChipsEl.appendChild(allPcBtn);
+            workChipBtns.push({ work: PRECURE_ALL, btn: allPcBtn });
+            PRECURE_WORKS.forEach(function (work) {
+              var sbtn = document.createElement("button");
+              sbtn.type = "button";
+              sbtn.className = "work-chip";
+              sbtn.textContent = work;
+              sbtn.setAttribute("aria-label", work + "だけを表示");
+              sbtn.addEventListener("click", function () { onWorkChipClick(work, sbtn); });
+              precureSubChipsEl.appendChild(sbtn);
+              workChipBtns.push({ work: work, btn: sbtn });
+            });
+          }
           updateWorkChips();
+          syncPrecureSubChips();
         }
         buildWorkChips();
 
