@@ -3316,7 +3316,10 @@
               }
             }
           }
-          if (isComments && !commentsLoaded) fetchComments();
+          if (isComments) {
+            if (!commentsLoaded) fetchComments();
+            else refreshCommentsSilent();
+          }
         }
 
         tabAll.addEventListener("click", function () { showTab("all"); });
@@ -3684,9 +3687,49 @@
           restoreScroll(scrollBefore);
         }
 
-        function fetchComments() {
-          commentsLoadingBox.classList.remove("hidden");
-          commentsErrorBox.classList.add("hidden");
+        /* ---- コメントの自動更新 ----
+           コメントタブを開いている間だけ、一定間隔で裏側で再読み込みし、
+           新しいコメントがあれば一覧に反映する。フォームは一覧とは別の
+           要素なので、書きかけの名前・コメントが消えることはない。再描画は
+           renderComments がスクロール位置を保ったまま行う。ほかのタブを
+           見ている間やページが背面にある間は更新せず、コメントタブに
+           戻ったとき（showTab）とページが前面に戻ったときに最新化する。
+           投稿中・削除中・削除確認の表示中は割り込まない。 */
+        var COMMENTS_REFRESH_MS = 25000;
+        var commentsFetching = false;
+        var lastCommentSignature = "";
+        function computeCommentSignature(rows) {
+          var parts = [];
+          (rows || []).forEach(function (r) {
+            parts.push([
+              r && r.id !== undefined && r.id !== null ? String(r.id) : "",
+              r && r.created_at ? String(r.created_at) : "",
+              r && r.name ? String(r.name) : "",
+              r && r.body ? String(r.body) : "",
+              r && r.is_mine ? "1" : "0"
+            ].join("\u0001"));
+          });
+          return parts.join("\u0002");
+        }
+        function refreshCommentsSilent() {
+          if (currentTab !== "comments" || !commentsLoaded) return;
+          if (typeof document !== "undefined" && document.hidden) return;
+          if (commentPosting || commentDeletingId !== null || commentConfirmingId !== null) return;
+          fetchComments({ silent: true });
+        }
+        setInterval(refreshCommentsSilent, COMMENTS_REFRESH_MS);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) refreshCommentsSilent();
+        });
+
+        function fetchComments(options) {
+          var silent = !!(options && options.silent);
+          if (commentsFetching) return Promise.resolve();
+          commentsFetching = true;
+          if (!silent) {
+            commentsLoadingBox.classList.remove("hidden");
+            commentsErrorBox.classList.add("hidden");
+          }
           var listRows = [];
           return fetch(SUPABASE_URL + "/rest/v1/comments?select=id,name,body,created_at&order=created_at.desc&limit=100", {
             method: "GET",
@@ -3721,11 +3764,24 @@
             });
             commentsLoaded = true;
             commentsLoadingBox.classList.add("hidden");
-            renderComments(listRows);
+            var sig = computeCommentSignature(listRows);
+            if (!silent || sig !== lastCommentSignature) {
+              lastCommentSignature = sig;
+              renderComments(listRows);
+            } else {
+              /* 自動更新で変化がなければ一覧を作り直さない（スクロールや
+                 開いている翻訳・ボタンへのフォーカスをそのまま保つ）。 */
+              commentRowsCache = listRows;
+            }
           }).catch(function () {
             commentsLoadingBox.classList.add("hidden");
-            commentsErrorBox.textContent = "コメントの読み込みに失敗しました。通信環境を確認して、タブを切り替えてもう一度お試しください。";
-            commentsErrorBox.classList.remove("hidden");
+            if (!silent) {
+              commentsErrorBox.textContent = "コメントの読み込みに失敗しました。通信環境を確認して、タブを切り替えてもう一度お試しください。";
+              commentsErrorBox.classList.remove("hidden");
+            }
+            /* 自動更新の失敗は今の一覧をそのまま残し、次回の自動更新で再試行する。 */
+          }).then(function () {
+            commentsFetching = false;
           });
         }
 
