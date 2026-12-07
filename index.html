@@ -179,21 +179,53 @@
       }
       .search-clear:active { background: var(--accent); color: #fff; }
 
-      /* ---- work shortcut chips ---- */
+      /* ---- work filter toggle + chips ---- */
+      .work-filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        margin: 12px 0 0;
+        min-height: 2.75rem;
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: left;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .work-filter-toggle:active { background: #fff0f5; }
+      .work-filter-toggle.is-active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
+      }
+      .work-filter-toggle.is-active:active { background: var(--accent-strong); }
+      .work-filter-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .work-filter-arrow {
+        flex: none;
+        font-size: 0.78rem;
+        transition: transform 0.2s ease;
+      }
+      .work-filter-toggle[aria-expanded="true"] .work-filter-arrow { transform: rotate(180deg); }
       .work-chips {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        margin: 12px 0 0;
+        margin: 10px 0 0;
         padding: 4px 2px 8px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-        overscroll-behavior-x: contain;
         max-width: 100%;
       }
-      .work-chips::-webkit-scrollbar { display: none; }
       .work-chip {
         flex: 0 0 auto;
         display: inline-flex;
@@ -1440,7 +1472,11 @@
         <button type="button" class="search-clear hidden" id="searchClear" aria-label="検索をクリア">×</button>
       </div>
 
-      <div class="work-chips" id="workChips" role="group" aria-label="作品名ショートカット"></div>
+      <button type="button" class="work-filter-toggle" id="workFilterToggle" aria-expanded="false" aria-controls="workChips">
+        <span class="work-filter-label" id="workFilterLabel">作品名で絞り込み</span>
+        <span class="work-filter-arrow" aria-hidden="true">▼</span>
+      </button>
+      <div class="work-chips hidden" id="workChips" role="group" aria-label="作品名で絞り込み"></div>
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
@@ -1545,9 +1581,10 @@
               <p>「みんなのランキング」と「自分のランキング」の両方に検索ボックスがあり、それぞれ絞り込みができます。探しているキャラが見つからないときは、ひらがな・カタカナや別名でも試してみてください。</p>
             </article>
             <article class="howto-card">
-              <h3>作品名ショートカット</h3>
-              <p>「みんなのランキング」タブの検索欄の下には、作品名のチップ（ボタン）が横に並んでいます。作品名のチップをタップすると、その作品だけに絞り込めます。投票するキャラの一覧も、下の集計ランキングも、その作品だけの表示になります。</p>
-              <p>選択中のチップはピンク色になります。選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると、絞り込みが解除されて全作品の表示に戻ります。</p>
+              <h3>作品名で絞り込み</h3>
+              <p>「みんなのランキング」タブの検索欄の下にある「作品名で絞り込み」ボタンをタップすると、作品名のチップ（ボタン）の一覧が開きます。もう1回タップすると閉じます。</p>
+              <p>作品名のチップをタップすると、その作品だけに絞り込めます。投票するキャラの一覧も、下の集計ランキングも、その作品だけの表示になります。絞り込み中は、ボタンに選択中の作品名が表示され、ボタンとチップがピンク色になります。</p>
+              <p>選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると、絞り込みが解除されて全作品の表示に戻ります。</p>
               <p class="howto-sub">検索欄に入力したキーワードと組み合わせて使うこともできます（例：作品で絞り込んだうえで、さらにキャラ名で検索）。</p>
             </article>
             <article class="howto-card">
@@ -2465,6 +2502,8 @@
         var searchEmptyBox = document.getElementById("searchEmptyBox");
         var rankSearchEmptyBox = document.getElementById("rankSearchEmptyBox");
         var workChipsEl = document.getElementById("workChips");
+        var workFilterToggle = document.getElementById("workFilterToggle");
+        var workFilterLabel = document.getElementById("workFilterLabel");
         var searchQuery = "";
         var selectedWork = "";
 
@@ -2544,7 +2583,7 @@
         });
 
         /* 候補データに登場する作品名を、登場順に一意化したリスト。
-           作品名ショートカットバーのチップはこのリストから作る。 */
+           作品名で絞り込みのチップはこのリストから作る。 */
         var WORKS = [];
         CANDIDATES.forEach(function (c) {
           var w = splitName(c).work;
@@ -2992,29 +3031,38 @@
           searchInput.focus();
         });
 
-        /* ---- 作品名ショートカットバー ----
-           検索欄の下に「すべて」＋作品名ごとのチップを横スクロールで並べる。
+        /* ---- 作品名で絞り込み（開閉式） ----
+           検索欄の下に「作品名で絞り込み」ボタンを1つ置き、タップで
+           「すべて」＋作品名ごとのチップ一覧を開閉する。
            チップをタップするとその作品だけに絞り込み（投票カード一覧と
            集計ランキングの両方に効く。検索キーワードとの併用も可）。
+           絞り込み中はボタンに選択中の作品名を表示し、ボタンがピンクになる。
            選択中のチップをもう1回タップ、または「すべて」をタップすると
-           絞り込みを解除して全表示に戻る（自動スクロールはしない）。 */
+           絞り込みを解除して全表示に戻る。 */
         var workChipBtns = [];
+        var workChipsOpen = false;
         function updateWorkChips() {
           workChipBtns.forEach(function (entry) {
             var isActive = entry.work === selectedWork;
             entry.btn.classList.toggle("is-active", isActive);
             entry.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
           });
-        }
-        function centerWorkChip(btn) {
-          if (!workChipsEl || !btn) return;
-          var cr = workChipsEl.getBoundingClientRect();
-          var br = btn.getBoundingClientRect();
-          var delta = (br.left - cr.left) - (workChipsEl.clientWidth - br.width) / 2;
-          if (delta) {
-            try { workChipsEl.scrollTo({ left: workChipsEl.scrollLeft + delta, behavior: "smooth" }); }
-            catch (e) { workChipsEl.scrollLeft += delta; }
+          if (workFilterToggle && workFilterLabel) {
+            workFilterToggle.classList.toggle("is-active", !!selectedWork);
+            workFilterLabel.textContent = selectedWork
+              ? "作品名で絞り込み：" + selectedWork
+              : "作品名で絞り込み";
           }
+        }
+        function setWorkChipsOpen(open) {
+          workChipsOpen = open;
+          if (workChipsEl) workChipsEl.classList.toggle("hidden", !open);
+          if (workFilterToggle) workFilterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (workFilterToggle) {
+          workFilterToggle.addEventListener("click", function () {
+            setWorkChipsOpen(!workChipsOpen);
+          });
         }
         function onWorkChipClick(work, btn) {
           if (!work) {
@@ -3036,7 +3084,6 @@
           }
           selectedWork = work;
           updateWorkChips();
-          centerWorkChip(btn);
           renderVoteGrid();
           renderRanking();
         }
