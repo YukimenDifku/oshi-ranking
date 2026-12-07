@@ -722,6 +722,61 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .comment-actions {
+        margin-top: 10px;
+        display: flex;
+        justify-content: flex-end;
+      }
+      .comment-delete-btn {
+        min-height: 2.25rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: transparent;
+        color: var(--text-sub);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      .comment-delete-btn:active { background: var(--error-bg); color: var(--error-text); border-color: var(--error-text); }
+      .comment-delete-btn:disabled { opacity: 0.55; cursor: wait; }
+      .comment-delete-confirm {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--error-bg);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .comment-delete-confirm-text {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--error-text);
+        flex: 1;
+        min-width: 10em;
+      }
+      .comment-delete-confirm-btn {
+        min-height: 2.25rem;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: none;
+        background: var(--error-text);
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: 800;
+      }
+      .comment-delete-confirm-btn:disabled { opacity: 0.55; cursor: wait; }
+      .comment-delete-cancel-btn {
+        min-height: 2.25rem;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
       @media (max-width: 520px) {
         .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
       }
@@ -1941,11 +1996,15 @@
         var commentsEmptyBox = document.getElementById("commentsEmptyBox");
         var commentsLoaded = false;
         var commentPosting = false;
+        var commentDeletingId = null;
+        var commentConfirmingId = null;
+        var commentRowsCache = [];
 
         function commentHeaders(withJson) {
           var h = {
             "apikey": ANON_KEY,
-            "Authorization": "Bearer " + ANON_KEY
+            "Authorization": "Bearer " + ANON_KEY,
+            "x-voter-token": getToken()
           };
           if (withJson) h["Content-Type"] = "application/json";
           return h;
@@ -1970,9 +2029,32 @@
           });
         }
 
+        function deleteComment(id) {
+          if (commentDeletingId !== null) return;
+          commentDeletingId = id;
+          renderComments(commentRowsCache);
+          var headers = commentHeaders(false);
+          /* Same x-voter-token header as vote changes (already in commentHeaders). */
+          return fetch(SUPABASE_URL + "/rest/v1/comments?id=eq." + encodeURIComponent(id), {
+            method: "DELETE",
+            headers: headers
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            commentDeletingId = null;
+            commentConfirmingId = null;
+            showCommentStatus("コメントを削除しました。", false);
+            return fetchComments();
+          }).catch(function () {
+            commentDeletingId = null;
+            renderComments(commentRowsCache);
+            showCommentStatus("コメントの削除に失敗しました。通信環境を確認してもう一度お試しください。", true);
+          });
+        }
+
         function renderComments(rows) {
           /* Built with textContent only, so comment text is always shown
              as plain text and never interpreted as HTML. */
+          commentRowsCache = rows;
           commentList.innerHTML = "";
           rows.forEach(function (r) {
             var rowEl = document.createElement("div");
@@ -1995,6 +2077,60 @@
 
             rowEl.appendChild(meta);
             rowEl.appendChild(bodyEl);
+
+            /* Delete button only for own comments: fetchComments marks
+               each row is_mine from a token-filtered query that returns
+               only this browser's own comment ids, so other people's
+               tokens are never sent to this browser. Past comments
+               without a token never match and get no button. */
+            var isMine = !!(r && r.is_mine);
+            if (isMine && r.id !== undefined && r.id !== null) {
+              (function (commentId) {
+                if (commentConfirmingId !== null && String(commentConfirmingId) === String(commentId)) {
+                  var confirmBox = document.createElement("div");
+                  confirmBox.className = "comment-delete-confirm";
+                  confirmBox.setAttribute("role", "alertdialog");
+                  confirmBox.setAttribute("aria-label", "コメント削除の確認");
+                  var confirmText = document.createElement("span");
+                  confirmText.className = "comment-delete-confirm-text";
+                  confirmText.textContent = "このコメントを削除しますか？";
+                  var confirmBtn = document.createElement("button");
+                  confirmBtn.type = "button";
+                  confirmBtn.className = "comment-delete-confirm-btn";
+                  confirmBtn.textContent = commentDeletingId !== null && String(commentDeletingId) === String(commentId) ? "削除中…" : "削除する";
+                  confirmBtn.disabled = commentDeletingId !== null;
+                  confirmBtn.addEventListener("click", function () { deleteComment(commentId); });
+                  var cancelBtn = document.createElement("button");
+                  cancelBtn.type = "button";
+                  cancelBtn.className = "comment-delete-cancel-btn";
+                  cancelBtn.textContent = "キャンセル";
+                  cancelBtn.disabled = commentDeletingId !== null;
+                  cancelBtn.addEventListener("click", function () {
+                    commentConfirmingId = null;
+                    renderComments(commentRowsCache);
+                  });
+                  confirmBox.appendChild(confirmText);
+                  confirmBox.appendChild(confirmBtn);
+                  confirmBox.appendChild(cancelBtn);
+                  rowEl.appendChild(confirmBox);
+                } else {
+                  var actions = document.createElement("div");
+                  actions.className = "comment-actions";
+                  var delBtn = document.createElement("button");
+                  delBtn.type = "button";
+                  delBtn.className = "comment-delete-btn";
+                  delBtn.textContent = "削除";
+                  delBtn.setAttribute("aria-label", "自分のコメントを削除");
+                  delBtn.disabled = commentDeletingId !== null;
+                  delBtn.addEventListener("click", function () {
+                    commentConfirmingId = commentId;
+                    renderComments(commentRowsCache);
+                  });
+                  actions.appendChild(delBtn);
+                  rowEl.appendChild(actions);
+                }
+              })(r.id);
+            }
             commentList.appendChild(rowEl);
           });
           commentsEmptyBox.classList.toggle("hidden", rows.length !== 0);
@@ -2003,6 +2139,7 @@
         function fetchComments() {
           commentsLoadingBox.classList.remove("hidden");
           commentsErrorBox.classList.add("hidden");
+          var listRows = [];
           return fetch(SUPABASE_URL + "/rest/v1/comments?select=id,name,body,created_at&order=created_at.desc&limit=100", {
             method: "GET",
             headers: commentHeaders(false)
@@ -2010,9 +2147,33 @@
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
           }).then(function (rows) {
+            listRows = Object.prototype.toString.call(rows) === "[object Array]" ? rows : [];
+            /* Ownership check without exposing tokens: ask the server
+               only for the ids of comments whose token column equals
+               this browser's voter token. Other commenters' tokens are
+               never returned to this browser; comments with no token
+               (posted before this feature) match nothing. */
+            var mineUrl = SUPABASE_URL + "/rest/v1/comments?select=id&token=eq." + encodeURIComponent(getToken()) + "&limit=100";
+            return fetch(mineUrl, {
+              method: "GET",
+              headers: commentHeaders(false)
+            }).then(function (res) {
+              if (!res.ok) return [];
+              return res.json().catch(function () { return []; });
+            }).catch(function () { return []; });
+          }).then(function (mineRows) {
+            var mineIds = {};
+            if (Object.prototype.toString.call(mineRows) === "[object Array]") {
+              mineRows.forEach(function (r) {
+                if (r && r.id !== undefined && r.id !== null) mineIds[String(r.id)] = true;
+              });
+            }
+            listRows.forEach(function (r) {
+              r.is_mine = !!(r && r.id !== undefined && r.id !== null && mineIds[String(r.id)]);
+            });
             commentsLoaded = true;
             commentsLoadingBox.classList.add("hidden");
-            renderComments(Object.prototype.toString.call(rows) === "[object Array]" ? rows : []);
+            renderComments(listRows);
           }).catch(function () {
             commentsLoadingBox.classList.add("hidden");
             commentsErrorBox.textContent = "コメントの読み込みに失敗しました。通信環境を確認して、タブを切り替えてもう一度お試しください。";
@@ -2047,7 +2208,7 @@
           fetch(SUPABASE_URL + "/rest/v1/comments", {
             method: "POST",
             headers: commentHeaders(true),
-            body: JSON.stringify({ name: name, body: body })
+            body: JSON.stringify({ name: name, body: body, token: getToken() })
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             commentNameInput.value = "";
