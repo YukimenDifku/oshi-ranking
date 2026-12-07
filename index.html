@@ -509,6 +509,43 @@
       }
       .move-btn:not(:disabled):active { background: var(--accent-soft); }
       .move-btn:disabled { opacity: 0.3; cursor: default; }
+      .rank-jump {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+        font-size: 0.85rem;
+        color: var(--text-sub);
+      }
+      .rank-jump input {
+        width: 5em;
+        min-height: 2.75rem;
+        padding: 6px 8px;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .rank-jump input:focus { border-color: var(--accent); outline: none; }
+      .rank-jump input::placeholder { color: var(--text-sub); font-size: 0.85rem; }
+      .jump-btn {
+        min-height: 2.75rem;
+        padding: 6px 18px;
+        border-radius: 999px;
+        border: 1.5px solid var(--accent);
+        background: transparent;
+        color: var(--accent-strong);
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+      .jump-btn:active { background: var(--accent-soft); }
       .my-actions {
         margin-top: 16px;
         text-align: center;
@@ -591,7 +628,7 @@
         </div>
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
-          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。全166人が対象で、自分だけの1位〜166位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。全166人が対象で、自分だけの1位〜166位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
           <div class="status-box hidden" id="mySearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
           <div class="my-actions">
@@ -1137,6 +1174,30 @@
           renderMyRanking();
         }
 
+        /* Move a character to an absolute rank (1-based) in the full
+           order, keeping every other character's relative order.
+           Out-of-range values are clamped to the first/last slot. */
+        function moveToRank(candidate, target) {
+          var idx = myOrder.indexOf(candidate);
+          if (idx === -1) return;
+          var t = Math.round(Number(target));
+          if (!isFinite(t)) return;
+          var n = myOrder.length;
+          if (t < 1) t = 1;
+          if (t > n) t = n;
+          var dest = t - 1;
+          if (dest === idx) return;
+          myOrder.splice(idx, 1);
+          myOrder.splice(dest, 0, candidate);
+          saveMyOrder();
+          renderMyRanking();
+          var vidx = visibleMyList().indexOf(candidate);
+          if (vidx !== -1) {
+            var row = myRows()[vidx];
+            if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+          }
+        }
+
         /* ---- drag reorder (Pointer Events: mouse + touch) ---- */
         var dragState = null;
 
@@ -1311,6 +1372,38 @@
             head.appendChild(nameWrap);
             head.appendChild(btns);
             row.appendChild(head);
+
+            var jump = document.createElement("form");
+            jump.className = "rank-jump";
+            var jumpLabel = document.createElement("span");
+            jumpLabel.textContent = "順位";
+            var jumpInput = document.createElement("input");
+            jumpInput.type = "number";
+            jumpInput.inputMode = "numeric";
+            jumpInput.min = "1";
+            jumpInput.max = String(myOrder.length);
+            jumpInput.step = "1";
+            jumpInput.placeholder = String(rank);
+            jumpInput.setAttribute("aria-label", parts.name + "を移動する順位（1〜" + myOrder.length + "）");
+            var jumpUnit = document.createElement("span");
+            jumpUnit.textContent = "位へ";
+            var jumpBtn = document.createElement("button");
+            jumpBtn.type = "submit";
+            jumpBtn.className = "jump-btn";
+            jumpBtn.textContent = "移動";
+            jump.appendChild(jumpLabel);
+            jump.appendChild(jumpInput);
+            jump.appendChild(jumpUnit);
+            jump.appendChild(jumpBtn);
+            (function (cand, input) {
+              jump.addEventListener("submit", function (ev) {
+                ev.preventDefault();
+                if (input.value === "") return;
+                moveToRank(cand, input.value);
+              });
+            })(c, jumpInput);
+            row.appendChild(jump);
+
             myRankingList.appendChild(row);
           });
           mySearchEmptyBox.classList.toggle("hidden", !(mySearchQuery && vis.length === 0));
