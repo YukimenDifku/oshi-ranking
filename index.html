@@ -179,6 +179,49 @@
       }
       .search-clear:active { background: var(--accent); color: #fff; }
 
+      /* ---- work shortcut chips ---- */
+      .work-chips {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0 0;
+        padding: 4px 2px 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        overscroll-behavior-x: contain;
+        max-width: 100%;
+      }
+      .work-chips::-webkit-scrollbar { display: none; }
+      .work-chip {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.5rem;
+        padding: 7px 16px;
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.92rem;
+        font-weight: 700;
+        line-height: 1.4;
+        white-space: nowrap;
+        word-break: keep-all;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .work-chip:active { background: #fff0f5; }
+      .work-chip.is-active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
+      }
+      .work-chip.is-active:active { background: var(--accent-strong); }
+      .group-heading, .vote-card { scroll-margin-top: 14px; }
+
       section { margin-top: 38px; }
       section h2 {
         margin: 0 0 8px;
@@ -1397,6 +1440,8 @@
         <button type="button" class="search-clear hidden" id="searchClear" aria-label="検索をクリア">×</button>
       </div>
 
+      <div class="work-chips" id="workChips" role="group" aria-label="作品名ショートカット"></div>
+
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
         <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全643人、グループごとに表示しています。</p>
@@ -1498,6 +1543,12 @@
               <h3>検索のしかた</h3>
               <p>上の検索ボックスにキャラ名や作品名を入れると、候補を絞り込めます。</p>
               <p>「みんなのランキング」と「自分のランキング」の両方に検索ボックスがあり、それぞれ絞り込みができます。探しているキャラが見つからないときは、ひらがな・カタカナや別名でも試してみてください。</p>
+            </article>
+            <article class="howto-card">
+              <h3>作品名ショートカット</h3>
+              <p>「みんなのランキング」タブの検索欄の下には、作品名のチップ（ボタン）が横に並んでいます。作品名のチップをタップすると、その作品だけに絞り込めます。投票するキャラの一覧も、下の集計ランキングも、その作品だけの表示になります。</p>
+              <p>選択中のチップはピンク色になります。選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると絞り込みが解除されて全作品の表示に戻り、その作品のグループの位置まで自動でスクロールします（ジャンプ機能）。</p>
+              <p class="howto-sub">検索欄に入力したキーワードと組み合わせて使うこともできます（例：作品で絞り込んだうえで、さらにキャラ名で検索）。</p>
             </article>
             <article class="howto-card">
               <h3>自分のランキングの作り方</h3>
@@ -2359,7 +2410,9 @@
         var searchClear = document.getElementById("searchClear");
         var searchEmptyBox = document.getElementById("searchEmptyBox");
         var rankSearchEmptyBox = document.getElementById("rankSearchEmptyBox");
+        var workChipsEl = document.getElementById("workChips");
         var searchQuery = "";
+        var selectedWork = "";
 
         /* ---- 略称・別名でも検索できるようにする ----
            作品ごとの略称（ワートリ、ハトプリ等）の対応表を持ち、
@@ -2432,7 +2485,16 @@
           SEARCH_TEXT[c] = text;
         });
 
+        /* 候補データに登場する作品名を、登場順に一意化したリスト。
+           作品名ショートカットバーのチップはこのリストから作る。 */
+        var WORKS = [];
+        CANDIDATES.forEach(function (c) {
+          var w = splitName(c).work;
+          if (w && WORKS.indexOf(w) === -1) WORKS.push(w);
+        });
+
         function matchesSearch(c) {
+          if (selectedWork && splitName(c).work !== selectedWork) return false;
           if (!searchQuery) return true;
           return SEARCH_TEXT[c].indexOf(searchQuery) !== -1;
         }
@@ -2522,6 +2584,7 @@
               var isMine = voted === c;
               var btn = document.createElement("button");
               btn.type = "button";
+              btn.setAttribute("data-work", parts.work);
               btn.className = "vote-card" + (isMine ? " is-mine" : "");
               btn.disabled = changing ? (voting || isMine) : (!!voted || voting);
               btn.setAttribute("aria-label", changing ? c + "に変更する" : c + "に投票する");
@@ -2551,7 +2614,7 @@
             });
             voteGrid.appendChild(sub);
           });
-          searchEmptyBox.classList.toggle("hidden", !(searchQuery && visibleCount === 0));
+          searchEmptyBox.classList.toggle("hidden", !((searchQuery || selectedWork) && visibleCount === 0));
 
           if (voted) {
             votedBanner.innerHTML = "";
@@ -2663,8 +2726,8 @@
             rankingList.appendChild(row);
           });
 
-          emptyBox.classList.toggle("hidden", !(total === 0 && !searchQuery));
-          rankSearchEmptyBox.classList.toggle("hidden", !(searchQuery && visibleRankCount === 0));
+          emptyBox.classList.toggle("hidden", !(total === 0 && !searchQuery && !selectedWork));
+          rankSearchEmptyBox.classList.toggle("hidden", !((searchQuery || selectedWork) && visibleRankCount === 0));
         }
 
         function showError(msg) {
@@ -2870,6 +2933,104 @@
           applySearch();
           searchInput.focus();
         });
+
+        /* ---- 作品名ショートカットバー ----
+           検索欄の下に「すべて」＋作品名ごとのチップを横スクロールで並べる。
+           チップをタップするとその作品だけに絞り込み（投票カード一覧と
+           集計ランキングの両方に効く。検索キーワードとの併用も可）。
+           選択中のチップをもう1回タップ、または「すべて」をタップすると
+           絞り込みを解除して全表示に戻り、その作品のグループの位置まで
+           自動スクロールする。 */
+        var workChipBtns = [];
+        function updateWorkChips() {
+          workChipBtns.forEach(function (entry) {
+            var isActive = entry.work === selectedWork;
+            entry.btn.classList.toggle("is-active", isActive);
+            entry.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          });
+        }
+        function centerWorkChip(btn) {
+          if (!workChipsEl || !btn) return;
+          var cr = workChipsEl.getBoundingClientRect();
+          var br = btn.getBoundingClientRect();
+          var delta = (br.left - cr.left) - (workChipsEl.clientWidth - br.width) / 2;
+          if (delta) {
+            try { workChipsEl.scrollTo({ left: workChipsEl.scrollLeft + delta, behavior: "smooth" }); }
+            catch (e) { workChipsEl.scrollLeft += delta; }
+          }
+        }
+        function scrollToWorkGroup(work) {
+          if (!work) return;
+          var reduce = false;
+          try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { /* ignore */ }
+          window.requestAnimationFrame(function () {
+            window.setTimeout(function () {
+              var cards = voteGrid.querySelectorAll(".vote-card");
+              var target = null;
+              for (var i = 0; i < cards.length; i++) {
+                if (cards[i].getAttribute("data-work") === work) { target = cards[i]; break; }
+              }
+              if (!target) return;
+              var sub = target.parentElement;
+              var prev = sub ? sub.previousElementSibling : null;
+              var scrollTarget = (prev && prev.classList && prev.classList.contains("group-heading")) ? prev : target;
+              try { scrollTarget.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+              catch (e) { scrollTarget.scrollIntoView(); }
+            }, 40);
+          });
+        }
+        function onWorkChipClick(work, btn) {
+          if (!work) {
+            /* 「すべて」：絞り込み中なら解除して、その作品の位置へジャンプ */
+            if (!selectedWork) return;
+            var prevWork = selectedWork;
+            selectedWork = "";
+            updateWorkChips();
+            renderVoteGrid();
+            renderRanking();
+            scrollToWorkGroup(prevWork);
+            return;
+          }
+          if (selectedWork === work) {
+            /* 選択中のチップをもう1回タップ：解除してその作品の位置へジャンプ */
+            selectedWork = "";
+            updateWorkChips();
+            renderVoteGrid();
+            renderRanking();
+            scrollToWorkGroup(work);
+            return;
+          }
+          selectedWork = work;
+          updateWorkChips();
+          centerWorkChip(btn);
+          renderVoteGrid();
+          renderRanking();
+        }
+        function buildWorkChips() {
+          if (!workChipsEl) return;
+          workChipsEl.innerHTML = "";
+          workChipBtns = [];
+          var allBtn = document.createElement("button");
+          allBtn.type = "button";
+          allBtn.className = "work-chip";
+          allBtn.textContent = "すべて";
+          allBtn.setAttribute("aria-label", "すべての作品を表示");
+          allBtn.addEventListener("click", function () { onWorkChipClick("", allBtn); });
+          workChipsEl.appendChild(allBtn);
+          workChipBtns.push({ work: "", btn: allBtn });
+          WORKS.forEach(function (work) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "work-chip";
+            btn.textContent = work;
+            btn.setAttribute("aria-label", work + "だけを表示");
+            btn.addEventListener("click", function () { onWorkChipClick(work, btn); });
+            workChipsEl.appendChild(btn);
+            workChipBtns.push({ work: work, btn: btn });
+          });
+          updateWorkChips();
+        }
+        buildWorkChips();
 
         refreshBtn.addEventListener("click", function () { fetchVotes(true); });
         changeBtn.addEventListener("click", function () {
