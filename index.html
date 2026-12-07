@@ -576,6 +576,48 @@
       }
       .reset-btn:active { background: var(--accent-soft); }
 
+      /* ---- howto ---- */
+      .howto-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .howto-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 16px 18px 18px;
+      }
+      .howto-card h3 {
+        margin: 0 0 6px;
+        font-size: 1.02rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .howto-card h3::before {
+        content: "";
+        width: 5px;
+        height: 1.1em;
+        border-radius: 3px;
+        background: var(--accent);
+        flex: none;
+      }
+      .howto-card p {
+        margin: 0;
+        font-size: 0.94rem;
+        line-height: 1.75;
+        color: var(--text);
+      }
+      .howto-card p + p { margin-top: 6px; }
+      .howto-card .howto-sub { color: var(--text-sub); font-size: 0.88rem; }
+      @media (max-width: 520px) {
+        .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
+      }
+
       footer {
         margin-top: 36px;
         text-align: center;
@@ -601,6 +643,7 @@
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
         <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll">みんなのランキング</button>
         <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine">自分のランキング</button>
+        <button type="button" class="tab-btn" id="tabHowto" role="tab" aria-selected="false" aria-controls="panelHowto">使い方</button>
       </nav>
 
       <div id="panelAll" role="tabpanel" aria-labelledby="tabAll">
@@ -617,7 +660,7 @@
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
-        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全549人、グループごとに表示しています。</p>
+        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全595人、グループごとに表示しています。</p>
         <div class="voted-banner" id="votedBanner" role="status"></div>
         <div class="change-area hidden" id="changeArea">
           <button type="button" class="change-btn" id="changeBtn">投票を変更する</button>
@@ -647,11 +690,52 @@
         </div>
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
-          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。全549人が対象で、自分だけの1位〜549位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。全595人が対象で、自分だけの1位〜595位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
           <div class="status-box hidden" id="mySearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
           <div class="my-actions">
             <button type="button" class="reset-btn" id="resetMyBtn">↺ 並び順をリセット</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="panelHowto" role="tabpanel" aria-labelledby="tabHowto" class="hidden">
+        <section aria-labelledby="howtoHeading">
+          <h2 id="howtoHeading">使い方</h2>
+          <p class="note">このサイトの遊び方をまとめました。初めての方はこちらからどうぞ。</p>
+          <div class="howto-list">
+            <article class="howto-card">
+              <h3>このサイトについて</h3>
+              <p>推しキャラに投票して、みんなのランキングが作られるサイトです。みんなが入れた票がそのまま集計され、票数の多い順にランキングが表示されます。</p>
+              <p>候補は全595人です。アニメやゲームなど、いろいろな作品のキャラクターが作品ごとにグループ分けされて並んでいます。</p>
+            </article>
+            <article class="howto-card">
+              <h3>投票のしかた</h3>
+              <p>「みんなのランキング」タブで、推しキャラのカードをタップすると、その場で投票できます。</p>
+              <p>投票は1人1票までです。投票すると、そのキャラのカードが「投票済み」と表示されます。</p>
+            </article>
+            <article class="howto-card">
+              <h3>投票の変更</h3>
+              <p>投票したあとも「投票を変更する」から何回でも変更できます。</p>
+              <p>間違えて投票しても大丈夫です。変更したいときは、まず「投票を変更する」を押してから、新しく投票したいキャラのカードをタップしてください。</p>
+            </article>
+            <article class="howto-card">
+              <h3>検索のしかた</h3>
+              <p>上の検索ボックスにキャラ名や作品名を入れると、候補を絞り込めます。</p>
+              <p>「みんなのランキング」と「自分のランキング」の両方に検索ボックスがあり、それぞれ絞り込みができます。探しているキャラが見つからないときは、ひらがな・カタカナや別名でも試してみてください。</p>
+            </article>
+            <article class="howto-card">
+              <h3>自分のランキングの作り方</h3>
+              <p>「自分のランキング」タブでは、全595人を対象に自分だけの順位表（1位〜595位）が作れます。</p>
+              <p>左のハンドルをドラッグすると順番を入れ替えられます（▲▼ボタンでも1つずつ動かせます）。</p>
+              <p>各キャラの「順位」欄に数字を入れて「移動」を押すと、その順位に一気に移動できます。検索で絞り込んだ状態でも並べ替えできます。</p>
+              <p class="howto-sub">並び順を最初からやり直したいときは、一番下の「並び順をリセット」を押してください。</p>
+            </article>
+            <article class="howto-card">
+              <h3>注意</h3>
+              <p>自分のランキングと投票の記録は、今使っているブラウザにだけ保存されます。別のブラウザや端末では引き継がれません。</p>
+              <p>このサイトは非公式のファンサイトです。登場するキャラクター・作品の著作権は各権利者に帰属します。</p>
+            </article>
           </div>
         </section>
       </div>
@@ -688,6 +772,9 @@
         var PCTR = "（トロピカル～ジュ！プリキュア）";
         var PCDP = "（デリシャスパーティ♡プリキュア）";
         var PCHS = "（ひろがるスカイ！プリキュア）";
+        var PCWD = "（わんだふるぷりきゅあ！）";
+        var PCIDOL = "（キミとアイドルプリキュア♪）";
+        var PCTAN = "（名探偵プリキュア！）";
         var GB = "（五等分の花嫁）";
         var KON = "（けいおん！）";
         var GROUPS = [
@@ -746,6 +833,9 @@
           { label: "トロピカル～ジュ！プリキュア", suffix: PCTR, names: ["夏海まなつ／キュアサマー", "涼村さんご／キュアコーラル", "一之瀬みのり／キュアパパイア", "滝沢あすか／キュアフラミンゴ", "ローラ／キュアラメール", "くるるん", "人魚の女王", "バトラー", "あとまわしの魔女", "ヨロンナ", "エルダ", "ヌメリー"] },
           { label: "デリシャスパーティ♡プリキュア", suffix: PCDP, names: ["和実ゆい／キュアプレシャス", "芙羽ここね／キュアスパイシー", "華満らん／キュアヤムヤム", "菓彩あまね／キュアフィナーレ", "コメコメ", "パムパム", "メンメン", "ローズマリー", "品田拓海", "ゴーダッツ", "ナルシストルー", "セクレトルー", "スピリットルー", "ジェントルー"] },
           { label: "ひろがるスカイ！プリキュア", suffix: PCHS, names: ["ソラ・ハレワタール／キュアスカイ", "虹ヶ丘ましろ／キュアプリズム", "夕凪ツバサ／キュアウィング", "聖あげは／キュアバタフライ", "プリンセス・エル／キュアマジェスティ", "キュアノーブル", "シャララ隊長", "カイゼリン・アンダーグ", "スキアヘッド", "カバトン", "バッタモンダー", "ミノトン"] },
+          { label: "わんだふるぷりきゅあ！", suffix: PCWD, names: ["犬飼こむぎ／キュアワンダフル", "犬飼いろは／キュアフレンディ", "猫屋敷ユキ／キュアニャミー", "猫屋敷まゆ／キュアリリアン", "兎山悟", "兎山大福", "メエメエ", "ニコ", "ガオウ", "ザクロ", "トラメ"] },
+          { label: "キミとアイドルプリキュア♪", suffix: PCIDOL, names: ["咲良うた／キュアアイドル", "蒼風なな／キュアウインク", "紫雨こころ／キュアキュンキュン", "プリルン／キュアズキューン", "メロロン／キュアキッス", "タナカーン", "響カイト", "咲良はもり", "きゅーたろう", "くりきゅうた", "テラ", "チョッキリーヌ", "カッティー", "ザックリー", "ダークイーネ"] },
+          { label: "名探偵プリキュア！", suffix: PCTAN, names: ["明智あんな／キュアアンサー", "小林みくる／キュアミスティック／花咲來未", "帆羽くれあ／キュアエクレール", "森亜るるか／キュアアルカナ／キュアアルカナ・シャドウ", "ポチタン", "マシュタン", "シュシュタン", "ジェット先輩", "家入しるく", "来栖エリザ", "金田れい", "花咲まふる", "かりん", "アラン", "レイン", "ウソノワール", "ニジ―", "アゲセーヌ", "ゴウエモン", "デッチ・アゲイン"] },
           { label: "五等分の花嫁", suffix: GB, names: ["中野一花", "中野二乃", "中野三玖", "中野四葉", "中野五月", "中野零奈", "上杉風太郎", "上杉らいは", "上杉勇也", "マルオ", "武田", "前田", "江場", "江端", "下田", "竹林", "織田社長", "織田菊", "禿ネズミ先生", "無堂仁之介"] },
           { label: "けいおん！", suffix: KON, names: ["平沢唯", "秋山澪", "田井中律", "琴吹紬", "真鍋和", "平沢憂", "山中さわ子", "中野梓", "鈴木純", "ギー太", "エリザベス", "むったん"] }
         ];
@@ -1237,8 +1327,10 @@
         var LS_MY_ORDER = "oshi_ranking_my_order";
         var tabAll = document.getElementById("tabAll");
         var tabMine = document.getElementById("tabMine");
+        var tabHowto = document.getElementById("tabHowto");
         var panelAll = document.getElementById("panelAll");
         var panelMine = document.getElementById("panelMine");
+        var panelHowto = document.getElementById("panelHowto");
         var myRankingList = document.getElementById("myRankingList");
         var resetMyBtn = document.getElementById("resetMyBtn");
         var myOrder = loadMyOrder();
@@ -1532,17 +1624,23 @@
         }
 
         function showTab(which) {
-          var showAll = which === "all";
-          tabAll.classList.toggle("is-active", showAll);
-          tabMine.classList.toggle("is-active", !showAll);
-          tabAll.setAttribute("aria-selected", showAll ? "true" : "false");
-          tabMine.setAttribute("aria-selected", showAll ? "false" : "true");
-          panelAll.classList.toggle("hidden", !showAll);
-          panelMine.classList.toggle("hidden", showAll);
+          var isAll = which === "all";
+          var isMine = which === "mine";
+          var isHowto = which === "howto";
+          tabAll.classList.toggle("is-active", isAll);
+          tabMine.classList.toggle("is-active", isMine);
+          tabHowto.classList.toggle("is-active", isHowto);
+          tabAll.setAttribute("aria-selected", isAll ? "true" : "false");
+          tabMine.setAttribute("aria-selected", isMine ? "true" : "false");
+          tabHowto.setAttribute("aria-selected", isHowto ? "true" : "false");
+          panelAll.classList.toggle("hidden", !isAll);
+          panelMine.classList.toggle("hidden", !isMine);
+          panelHowto.classList.toggle("hidden", !isHowto);
         }
 
         tabAll.addEventListener("click", function () { showTab("all"); });
         tabMine.addEventListener("click", function () { showTab("mine"); });
+        tabHowto.addEventListener("click", function () { showTab("howto"); });
         resetMyBtn.addEventListener("click", function () {
           myOrder = CANDIDATES.slice();
           saveMyOrder();
