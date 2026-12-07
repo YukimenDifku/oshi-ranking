@@ -561,7 +561,7 @@
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
-        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全114人、グループごとに表示しています。</p>
+        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全166人、グループごとに表示しています。</p>
         <div class="voted-banner" id="votedBanner" role="status"></div>
         <div class="change-area hidden" id="changeArea">
           <button type="button" class="change-btn" id="changeBtn">投票を変更する</button>
@@ -591,7 +591,7 @@
         </div>
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
-          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。全114人が対象で、自分だけの1位〜114位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。全166人が対象で、自分だけの1位〜166位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
           <div class="status-box hidden" id="mySearchEmptyBox" style="margin-top: 12px;">検索に一致するキャラが見つかりませんでした。</div>
           <div class="my-actions">
@@ -608,6 +608,8 @@
         var SUPABASE_URL = "https://xntbjetjijhvjzthhdqn.supabase.co";
         var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhudGJqZXRqaWpodmp6dGhoZHFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MTE4OTgsImV4cCI6MjExMjE4Nzg5OH0.IN4bxaQdQYgPn-4ltdhZXWZjSrI-x6MfIIo1IZL9iiQ";
         var WT = "（ワールドトリガー）";
+        var KG = "（陰の実力者になりたくて）";
+        var MJ = "（魔女の旅々）";
         var GROUPS = [
           { label: null, members: [
             "雪花ラミィ（ホロライブ）",
@@ -641,12 +643,14 @@
           { label: "ワールドトリガー：香取隊", names: ["香取葉子", "若村麓郎", "三浦雄太", "染井華"] },
           { label: "ワールドトリガー：諏訪隊", names: ["諏訪洸太郎", "堤大地", "笹森日佐人", "小佐野瑠衣"] },
           { label: "ワールドトリガー：柿崎隊", names: ["柿崎国治", "照屋文香", "巴虎太郎", "宇井真登華"] },
-          { label: "ワールドトリガー：漆間隊", names: ["漆間恒", "六田梨香"] }
+          { label: "ワールドトリガー：漆間隊", names: ["漆間恒", "六田梨香"] },
+          { label: "陰の実力者になりたくて", suffix: KG, names: ["影野実", "シド・カゲノー", "シャドウ", "ジミナ・セーネン", "ジョンスミス", "ジャック・ザ・リッパー", "アルファ", "ベータ", "ナツメ・カフカ", "ガンマ", "ルーナ", "デルタ", "イプシロン", "シロン", "ゼータ", "イータ", "ニュー", "オメガ", "イオタ", "パイ", "ウィクトーリア", "ラムダ", "クレア・カゲノー", "アレクシア・ミドガル", "アイリス・ミドガル", "ジャガ・イモ", "ヒョロ・ガリ", "エリザベート", "ユキメ", "ローズ・オリアナ", "666番", "665番", "664番", "ネルソン"] },
+          { label: "魔女の旅々", suffix: MJ, names: ["イレイナ", "サヤ", "アムネシア", "フラン", "シーラ", "ヴィクトリア", "ミナ", "アヴィリア", "ほうき", "シャロン", "プリシア", "ユーリィ", "アルテ", "リナリア", "ルシェーラ", "マトリシカ", "エステル", "ルシエ"] }
         ];
         var CANDIDATES = [];
         var CANDIDATE_GROUP = {};
         GROUPS.forEach(function (g) {
-          var members = g.members ? g.members : g.names.map(function (n) { return n + WT; });
+          var members = g.members ? g.members : g.names.map(function (n) { return n + (g.suffix || WT); });
           members.forEach(function (c) {
             CANDIDATES.push(c);
             CANDIDATE_GROUP[c] = g.label;
@@ -754,7 +758,7 @@
           voteGrid.innerHTML = "";
           var visibleCount = 0;
           GROUPS.forEach(function (g) {
-            var members = g.members ? g.members : g.names.map(function (n) { return n + WT; });
+            var members = g.members ? g.members : g.names.map(function (n) { return n + (g.suffix || WT); });
             var visibleMembers = members.filter(matchesSearch);
             if (visibleMembers.length === 0) return;
             visibleCount += visibleMembers.length;
