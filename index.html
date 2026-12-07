@@ -1547,7 +1547,7 @@
             <article class="howto-card">
               <h3>作品名ショートカット</h3>
               <p>「みんなのランキング」タブの検索欄の下には、作品名のチップ（ボタン）が横に並んでいます。作品名のチップをタップすると、その作品だけに絞り込めます。投票するキャラの一覧も、下の集計ランキングも、その作品だけの表示になります。</p>
-              <p>選択中のチップはピンク色になります。選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると絞り込みが解除されて全作品の表示に戻り、その作品のグループの位置まで自動でスクロールします（ジャンプ機能）。</p>
+              <p>選択中のチップはピンク色になります。選択中のチップをもう1回タップするか、先頭の「すべて」をタップすると、絞り込みが解除されて全作品の表示に戻ります。</p>
               <p class="howto-sub">検索欄に入力したキーワードと組み合わせて使うこともできます（例：作品で絞り込んだうえで、さらにキャラ名で検索）。</p>
             </article>
             <article class="howto-card">
@@ -2955,8 +2955,7 @@
            チップをタップするとその作品だけに絞り込み（投票カード一覧と
            集計ランキングの両方に効く。検索キーワードとの併用も可）。
            選択中のチップをもう1回タップ、または「すべて」をタップすると
-           絞り込みを解除して全表示に戻り、その作品のグループの位置まで
-           自動スクロールする。 */
+           絞り込みを解除して全表示に戻る（自動スクロールはしない）。 */
         var workChipBtns = [];
         function updateWorkChips() {
           workChipBtns.forEach(function (entry) {
@@ -2975,45 +2974,22 @@
             catch (e) { workChipsEl.scrollLeft += delta; }
           }
         }
-        function scrollToWorkGroup(work) {
-          if (!work) return;
-          var reduce = false;
-          try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { /* ignore */ }
-          window.requestAnimationFrame(function () {
-            window.setTimeout(function () {
-              var cards = voteGrid.querySelectorAll(".vote-card");
-              var target = null;
-              for (var i = 0; i < cards.length; i++) {
-                if (cards[i].getAttribute("data-work") === work) { target = cards[i]; break; }
-              }
-              if (!target) return;
-              var sub = target.parentElement;
-              var prev = sub ? sub.previousElementSibling : null;
-              var scrollTarget = (prev && prev.classList && prev.classList.contains("group-heading")) ? prev : target;
-              try { scrollTarget.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
-              catch (e) { scrollTarget.scrollIntoView(); }
-            }, 40);
-          });
-        }
         function onWorkChipClick(work, btn) {
           if (!work) {
-            /* 「すべて」：絞り込み中なら解除して、その作品の位置へジャンプ */
+            /* 「すべて」：絞り込み中なら解除して全表示に戻す */
             if (!selectedWork) return;
-            var prevWork = selectedWork;
             selectedWork = "";
             updateWorkChips();
             renderVoteGrid();
             renderRanking();
-            scrollToWorkGroup(prevWork);
             return;
           }
           if (selectedWork === work) {
-            /* 選択中のチップをもう1回タップ：解除してその作品の位置へジャンプ */
+            /* 選択中のチップをもう1回タップ：解除して全表示に戻す */
             selectedWork = "";
             updateWorkChips();
             renderVoteGrid();
             renderRanking();
-            scrollToWorkGroup(work);
             return;
           }
           selectedWork = work;
