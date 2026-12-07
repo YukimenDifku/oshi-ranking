@@ -615,6 +615,113 @@
       }
       .howto-card p + p { margin-top: 6px; }
       .howto-card .howto-sub { color: var(--text-sub); font-size: 0.88rem; }
+
+      /* ---- comments ---- */
+      .comment-form {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 16px 18px 18px;
+        margin-top: 14px;
+      }
+      .comment-form label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+      .comment-form label .optional {
+        font-weight: 400;
+        color: var(--text-sub);
+        font-size: 0.8rem;
+        margin-left: 4px;
+      }
+      .comment-form input[type="text"],
+      .comment-form textarea {
+        width: 100%;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+        padding: 10px 12px;
+      }
+      .comment-form input[type="text"]:focus,
+      .comment-form textarea:focus { border-color: var(--accent); outline: none; }
+      .comment-form input[type="text"]::placeholder,
+      .comment-form textarea::placeholder { color: var(--text-sub); }
+      .comment-form textarea { resize: vertical; min-height: 5.5em; line-height: 1.6; }
+      .comment-field { margin-bottom: 14px; }
+      .comment-count {
+        text-align: right;
+        font-size: 0.78rem;
+        color: var(--text-sub);
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .comment-submit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 2.75rem;
+        padding: 10px 28px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 800;
+      }
+      .comment-submit:active { background: var(--accent-strong); }
+      .comment-submit:disabled { opacity: 0.55; cursor: wait; }
+      .comment-status {
+        display: none;
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--text);
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-align: center;
+      }
+      .comment-status.show { display: block; }
+      .comment-status.error {
+        background: var(--error-bg);
+        color: var(--error-text);
+      }
+      .comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .comment-row {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 12px 16px 14px;
+      }
+      .comment-meta {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .comment-name { font-weight: 800; font-size: 0.98rem; }
+      .comment-date { color: var(--text-sub); font-size: 0.8rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+      .comment-body {
+        margin: 0;
+        font-size: 0.96rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
       @media (max-width: 520px) {
         .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
       }
@@ -758,6 +865,7 @@
         <button type="button" class="drawer-item" id="menuRankingBtn">集計ランキングへ</button>
         <button type="button" class="drawer-item" data-menu-tab="mine">自分のランキング</button>
         <button type="button" class="drawer-item" data-menu-tab="howto">使い方</button>
+        <button type="button" class="drawer-item" data-menu-tab="comments">コメント</button>
         <hr class="drawer-divider" />
         <button type="button" class="drawer-item" id="menuTopBtn">ページの先頭へ戻る</button>
       </nav>
@@ -773,6 +881,7 @@
         <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll">みんなのランキング</button>
         <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine">自分のランキング</button>
         <button type="button" class="tab-btn" id="tabHowto" role="tab" aria-selected="false" aria-controls="panelHowto">使い方</button>
+        <button type="button" class="tab-btn" id="tabComments" role="tab" aria-selected="false" aria-controls="panelComments">コメント</button>
       </nav>
 
       <div id="panelAll" role="tabpanel" aria-labelledby="tabAll">
@@ -866,6 +975,30 @@
               <p>このサイトは非公式のファンサイトです。登場するキャラクター・作品の著作権は各権利者に帰属します。</p>
             </article>
           </div>
+        </section>
+      </div>
+
+      <div id="panelComments" role="tabpanel" aria-labelledby="tabComments" class="hidden">
+        <section aria-labelledby="commentsHeading">
+          <h2 id="commentsHeading">コメント</h2>
+          <p class="note">追加してほしいキャラや感想を書いてね</p>
+          <form class="comment-form" id="commentForm" novalidate>
+            <div class="comment-field">
+              <label for="commentName">名前<span class="optional">（任意・未入力なら「名無し」）</span></label>
+              <input type="text" lang="ja" id="commentName" placeholder="名無し" autocomplete="off" spellcheck="false" maxlength="50" />
+            </div>
+            <div class="comment-field">
+              <label for="commentBody">コメント</label>
+              <textarea id="commentBody" lang="ja" placeholder="追加してほしいキャラや感想を書いてね" maxlength="500" required aria-describedby="commentCount"></textarea>
+              <div class="comment-count" id="commentCount">0 / 500文字</div>
+            </div>
+            <button type="submit" class="comment-submit" id="commentSubmit">投稿する</button>
+            <div class="comment-status" id="commentStatus" role="status"></div>
+          </form>
+          <div class="status-box hidden" id="commentsLoadingBox" style="margin-top: 14px;">読み込み中…</div>
+          <div class="status-box error hidden" id="commentsErrorBox" role="alert" style="margin-top: 14px;"></div>
+          <div class="status-box hidden" id="commentsEmptyBox" style="margin-top: 14px;">まだコメントがありません。最初のコメントを書いてみよう！</div>
+          <div class="comment-list" id="commentList"></div>
         </section>
       </div>
 
@@ -1473,9 +1606,11 @@
         var tabAll = document.getElementById("tabAll");
         var tabMine = document.getElementById("tabMine");
         var tabHowto = document.getElementById("tabHowto");
+        var tabComments = document.getElementById("tabComments");
         var panelAll = document.getElementById("panelAll");
         var panelMine = document.getElementById("panelMine");
         var panelHowto = document.getElementById("panelHowto");
+        var panelComments = document.getElementById("panelComments");
         var myRankingList = document.getElementById("myRankingList");
         var resetMyBtn = document.getElementById("resetMyBtn");
         var myOrder = loadMyOrder();
@@ -1772,20 +1907,162 @@
           var isAll = which === "all";
           var isMine = which === "mine";
           var isHowto = which === "howto";
+          var isComments = which === "comments";
           tabAll.classList.toggle("is-active", isAll);
           tabMine.classList.toggle("is-active", isMine);
           tabHowto.classList.toggle("is-active", isHowto);
+          tabComments.classList.toggle("is-active", isComments);
           tabAll.setAttribute("aria-selected", isAll ? "true" : "false");
           tabMine.setAttribute("aria-selected", isMine ? "true" : "false");
           tabHowto.setAttribute("aria-selected", isHowto ? "true" : "false");
+          tabComments.setAttribute("aria-selected", isComments ? "true" : "false");
           panelAll.classList.toggle("hidden", !isAll);
           panelMine.classList.toggle("hidden", !isMine);
           panelHowto.classList.toggle("hidden", !isHowto);
+          panelComments.classList.toggle("hidden", !isComments);
+          if (isComments && !commentsLoaded) fetchComments();
         }
 
         tabAll.addEventListener("click", function () { showTab("all"); });
         tabMine.addEventListener("click", function () { showTab("mine"); });
         tabHowto.addEventListener("click", function () { showTab("howto"); });
+        tabComments.addEventListener("click", function () { showTab("comments"); });
+
+        /* ---- comments (shared via Supabase, same project as votes) ---- */
+        var commentForm = document.getElementById("commentForm");
+        var commentNameInput = document.getElementById("commentName");
+        var commentBodyInput = document.getElementById("commentBody");
+        var commentCountEl = document.getElementById("commentCount");
+        var commentSubmitBtn = document.getElementById("commentSubmit");
+        var commentStatus = document.getElementById("commentStatus");
+        var commentList = document.getElementById("commentList");
+        var commentsLoadingBox = document.getElementById("commentsLoadingBox");
+        var commentsErrorBox = document.getElementById("commentsErrorBox");
+        var commentsEmptyBox = document.getElementById("commentsEmptyBox");
+        var commentsLoaded = false;
+        var commentPosting = false;
+
+        function commentHeaders(withJson) {
+          var h = {
+            "apikey": ANON_KEY,
+            "Authorization": "Bearer " + ANON_KEY
+          };
+          if (withJson) h["Content-Type"] = "application/json";
+          return h;
+        }
+
+        function showCommentStatus(msg, isError) {
+          commentStatus.textContent = msg;
+          commentStatus.classList.toggle("error", !!isError);
+          commentStatus.classList.add("show");
+        }
+        function hideCommentStatus() {
+          commentStatus.classList.remove("show");
+          commentStatus.classList.remove("error");
+        }
+
+        function formatCommentDate(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleString("ja-JP", {
+            year: "numeric", month: "numeric", day: "numeric",
+            hour: "2-digit", minute: "2-digit"
+          });
+        }
+
+        function renderComments(rows) {
+          /* Built with textContent only, so comment text is always shown
+             as plain text and never interpreted as HTML. */
+          commentList.innerHTML = "";
+          rows.forEach(function (r) {
+            var rowEl = document.createElement("div");
+            rowEl.className = "comment-row";
+
+            var meta = document.createElement("div");
+            meta.className = "comment-meta";
+            var nameEl = document.createElement("span");
+            nameEl.className = "comment-name";
+            nameEl.textContent = (r && r.name) ? String(r.name) : "名無し";
+            var dateEl = document.createElement("span");
+            dateEl.className = "comment-date";
+            dateEl.textContent = r && r.created_at ? formatCommentDate(r.created_at) : "";
+            meta.appendChild(nameEl);
+            meta.appendChild(dateEl);
+
+            var bodyEl = document.createElement("p");
+            bodyEl.className = "comment-body";
+            bodyEl.textContent = r && r.body ? String(r.body) : "";
+
+            rowEl.appendChild(meta);
+            rowEl.appendChild(bodyEl);
+            commentList.appendChild(rowEl);
+          });
+          commentsEmptyBox.classList.toggle("hidden", rows.length !== 0);
+        }
+
+        function fetchComments() {
+          commentsLoadingBox.classList.remove("hidden");
+          commentsErrorBox.classList.add("hidden");
+          return fetch(SUPABASE_URL + "/rest/v1/comments?select=id,name,body,created_at&order=created_at.desc&limit=100", {
+            method: "GET",
+            headers: commentHeaders(false)
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).then(function (rows) {
+            commentsLoaded = true;
+            commentsLoadingBox.classList.add("hidden");
+            renderComments(Object.prototype.toString.call(rows) === "[object Array]" ? rows : []);
+          }).catch(function () {
+            commentsLoadingBox.classList.add("hidden");
+            commentsErrorBox.textContent = "コメントの読み込みに失敗しました。通信環境を確認して、タブを切り替えてもう一度お試しください。";
+            commentsErrorBox.classList.remove("hidden");
+          });
+        }
+
+        function updateCommentCount() {
+          commentCountEl.textContent = commentBodyInput.value.length + " / 500文字";
+        }
+        commentBodyInput.addEventListener("input", updateCommentCount);
+
+        commentForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (commentPosting) return;
+          var body = commentBodyInput.value.trim();
+          if (!body) {
+            showCommentStatus("コメントを入力してください。", true);
+            commentBodyInput.focus();
+            return;
+          }
+          if (body.length > 500) {
+            showCommentStatus("コメントは500文字までです。", true);
+            commentBodyInput.focus();
+            return;
+          }
+          var name = commentNameInput.value.trim() || "名無し";
+          commentPosting = true;
+          commentSubmitBtn.disabled = true;
+          commentSubmitBtn.textContent = "投稿中…";
+          hideCommentStatus();
+          fetch(SUPABASE_URL + "/rest/v1/comments", {
+            method: "POST",
+            headers: commentHeaders(true),
+            body: JSON.stringify({ name: name, body: body })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            commentNameInput.value = "";
+            commentBodyInput.value = "";
+            updateCommentCount();
+            showCommentStatus("投稿しました！ありがとう。", false);
+            return fetchComments();
+          }).catch(function () {
+            showCommentStatus("投稿に失敗しました。通信環境を確認してもう一度お試しください。", true);
+          }).then(function () {
+            commentPosting = false;
+            commentSubmitBtn.disabled = false;
+            commentSubmitBtn.textContent = "投稿する";
+          });
+        });
 
         /* ---- hamburger menu (shortcuts) ---- */
         var menuBtn = document.getElementById("menuBtn");
