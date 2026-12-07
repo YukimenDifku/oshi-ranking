@@ -63,6 +63,11 @@
       }
       button { font-family: inherit; cursor: pointer; }
       button, [role="button"] { min-height: 2.75rem; }
+      /* 入力まわりの基本対策：すべての入力欄の文字サイズを16px以上に保ち
+         （iOSは16px未満の入力欄をタップすると画面が自動ズームする）、
+         touch-action でダブルタップズーム由来のガタつきを抑える。 */
+      input, textarea, select { font-size: 16px; touch-action: manipulation; }
+      button { touch-action: manipulation; }
 
       .wrap {
         max-width: 920px;
@@ -148,7 +153,7 @@
         outline: none;
         background: transparent;
         font: inherit;
-        font-size: 1rem;
+        font-size: 16px;
         color: var(--text);
         padding: 12px 0;
         ime-mode: active;
@@ -587,7 +592,8 @@
         background: var(--surface);
         color: var(--text);
         font: inherit;
-        font-size: 1rem;
+        font-size: 16px;
+        ime-mode: active;
         text-align: center;
         font-variant-numeric: tabular-nums;
       }
@@ -794,7 +800,7 @@
         background: var(--surface);
         color: var(--text);
         font: inherit;
-        font-size: 1rem;
+        font-size: 16px;
         font-weight: 700;
       }
       .tier-list-select:focus { border-color: var(--accent); outline: none; }
@@ -846,7 +852,8 @@
         background: var(--surface);
         color: var(--text);
         font: inherit;
-        font-size: 1rem;
+        font-size: 16px;
+        ime-mode: active;
       }
       .tier-list-form input[type="text"]:focus { border-color: var(--accent); outline: none; }
       .tier-list-form .form-error {
@@ -981,7 +988,8 @@
         background: var(--surface);
         color: var(--text);
         font: inherit;
-        font-size: 1rem;
+        font-size: 16px;
+        ime-mode: active;
         padding: 10px 12px;
       }
       .comment-form input[type="text"]:focus,
@@ -1712,9 +1720,79 @@
         var rankSearchEmptyBox = document.getElementById("rankSearchEmptyBox");
         var searchQuery = "";
 
+        /* ---- 略称・別名でも検索できるようにする ----
+           作品ごとの略称（ワートリ、ハトプリ等）の対応表を持ち、
+           キャラ名・作品名に加えて略称にも部分一致したらヒットさせる。
+           照合はひらがな・カタカナの違い、長音（ー）の有無、
+           小さい文字（ゃゅょっ等）の違い、英字の大文字小文字を吸収する。 */
+        var WORK_ALIASES = [
+          { work: "ワールドトリガー", aliases: ["ワートリ"] },
+          { work: "陰の実力者になりたくて", aliases: ["陰実", "カゲジツ"] },
+          { work: "エヴァンゲリオン", aliases: ["エヴァ"] },
+          { work: "五等分の花嫁", aliases: ["五等分"] },
+          { work: "魔女の旅々", aliases: ["魔女旅", "マジョタビ"] },
+          { work: "けいおん", aliases: ["k-on"] },
+          { work: "涼宮ハルヒの憂鬱", aliases: ["ハルヒ"] },
+          { work: "ホロライブ", aliases: ["hololive"] },
+          { work: "ボーカロイド", aliases: ["ボカロ", "vocaloid"] },
+          { work: "Max Heart", aliases: ["マックスハート", "maxheart"] },
+          { work: "Splash☆Star", aliases: ["スプラッシュスター", "スプラッシュ"] },
+          { work: "ふたりはプリキュア", aliases: ["フタプリ"] },
+          { work: "プリキュア5GoGo", aliases: ["ゴーゴー", "イエスプリキュア5gogo"] },
+          { work: "Yes!プリキュア5", aliases: ["イエスプリキュア5", "イエスプリキュア"] },
+          { work: "フレッシュプリキュア", aliases: ["フレプリ"] },
+          { work: "ハートキャッチ", aliases: ["ハトプリ"] },
+          { work: "スイートプリキュア", aliases: ["スイプリ"] },
+          { work: "スマイルプリキュア", aliases: ["スマプリ"] },
+          { work: "ドキドキ", aliases: ["ドキプリ"] },
+          { work: "ハピネスチャージ", aliases: ["ハピプリ"] },
+          { work: "プリンセスプリキュア", aliases: ["ゴープリ", "ヒメプリ"] },
+          { work: "魔法つかいプリキュア", aliases: ["マホプリ"] },
+          { work: "プリキュアアラモード", aliases: ["プリアラ"] },
+          { work: "HUGっと", aliases: ["ハグプリ"] },
+          { work: "トゥインクルプリキュア", aliases: ["スタプリ"] },
+          { work: "ヒーリングっど", aliases: ["ヒープリ"] },
+          { work: "トロピカル", aliases: ["トロプリ"] },
+          { work: "デリシャスパーティ", aliases: ["デパプリ"] },
+          { work: "ひろがるスカイ", aliases: ["ヒロプリ"] },
+          { work: "わんだふるぷりきゅあ", aliases: ["ワンプリ"] },
+          { work: "アイドルプリキュア", aliases: ["キミプリ", "アイプリ"] }
+        ];
+        var CHAR_ALIASES = {
+          "花海ことは／キュアフェリーチェ（魔法つかいプリキュア！）": ["はーちゃん"]
+        };
+        function normalizeForSearch(s) {
+          /* カタカナ→ひらがなにそろえ、小さい文字を大きい文字にし、
+             長音（ー）を取り除くことで、打ち方の違いを吸収する。
+             検索語・キャラ名・略称のすべてに同じ変換をかける。 */
+          var t = String(s).toLowerCase().replace(/[ァ-ヶ]/g, function (ch) {
+            return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+          });
+          t = t.replace(/[ぁぃぅぇぉゃゅょっゎゖ]/g, function (ch) {
+            return { "ぁ": "あ", "ぃ": "い", "ぅ": "う", "ぇ": "え", "ぉ": "お", "ゃ": "や", "ゅ": "ゆ", "ょ": "よ", "っ": "つ", "ゎ": "わ", "ゖ": "け" }[ch];
+          });
+          return t.replace(/ー/g, "");
+        }
+        var SEARCH_TEXT = {};
+        CANDIDATES.forEach(function (c) {
+          var parts = splitName(c);
+          var text = normalizeForSearch(c);
+          var best = null;
+          WORK_ALIASES.forEach(function (w) {
+            if (parts.work.indexOf(w.work) !== -1 && (!best || w.work.length > best.work.length)) best = w;
+          });
+          if (best) {
+            best.aliases.forEach(function (a) { text += " " + normalizeForSearch(a); });
+          }
+          if (CHAR_ALIASES[c]) {
+            CHAR_ALIASES[c].forEach(function (a) { text += " " + normalizeForSearch(a); });
+          }
+          SEARCH_TEXT[c] = text;
+        });
+
         function matchesSearch(c) {
           if (!searchQuery) return true;
-          return c.toLowerCase().indexOf(searchQuery) !== -1;
+          return SEARCH_TEXT[c].indexOf(searchQuery) !== -1;
         }
 
         function splitName(full) {
@@ -2081,17 +2159,29 @@
         }
 
         var searchComposing = false;
+        var searchTimer = null;
         function applySearch() {
           /* The search box itself lives outside voteGrid / rankingList and is
              never recreated here, so focus and IME state are preserved. */
-          searchQuery = searchInput.value.trim().toLowerCase();
+          searchQuery = normalizeForSearch(searchInput.value.trim());
           searchClear.classList.toggle("hidden", searchInput.value === "");
           renderVoteGrid();
           renderRanking();
         }
+        function cancelSearchTimer() {
+          if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+        }
+        function scheduleSearch() {
+          /* Rebuilding the lists on every keystroke makes typing feel
+             janky; debounce the re-render slightly. IME composition is
+             applied on compositionend instead, never mid-conversion. */
+          cancelSearchTimer();
+          searchTimer = setTimeout(function () { searchTimer = null; applySearch(); }, 120);
+        }
         searchInput.addEventListener("compositionstart", function () { searchComposing = true; });
         searchInput.addEventListener("compositionend", function () {
           searchComposing = false;
+          cancelSearchTimer();
           applySearch();
         });
         searchInput.addEventListener("input", function (e) {
@@ -2100,10 +2190,11 @@
              the IME to alphanumeric mode on Windows. Filter on compositionend
              (and on non-composing input such as direct alphanumeric typing). */
           if (searchComposing || e.isComposing) return;
-          applySearch();
+          scheduleSearch();
         });
         searchClear.addEventListener("click", function () {
           searchComposing = false;
+          cancelSearchTimer();
           searchInput.value = "";
           applySearch();
           searchInput.focus();
@@ -2137,10 +2228,13 @@
         var mySearchClear = document.getElementById("mySearchClear");
         var mySearchEmptyBox = document.getElementById("mySearchEmptyBox");
         var mySearchQuery = "";
+        /* Values typed into a row's rank-jump input, kept across
+           re-renders so an in-progress entry is never wiped out. */
+        var jumpDrafts = {};
 
         function matchesMySearch(c) {
           if (!mySearchQuery) return true;
-          return c.toLowerCase().indexOf(mySearchQuery) !== -1;
+          return SEARCH_TEXT[c].indexOf(mySearchQuery) !== -1;
         }
 
         function visibleMyList() {
@@ -2356,6 +2450,21 @@
         }
 
         function renderMyRanking() {
+          /* Rebuilding the list recreates every rank-jump input. If one
+             of them is focused, remember which character it belongs to
+             (and the caret position) so focus can be restored after the
+             rebuild; its typed value is kept separately in jumpDrafts. */
+          var activeEl = document.activeElement;
+          var jumpFocus = null;
+          if (activeEl && activeEl.tagName === "INPUT" && myRankingList.contains(activeEl)) {
+            var rowNode = activeEl;
+            while (rowNode && !(rowNode.getAttribute && rowNode.getAttribute("data-candidate"))) rowNode = rowNode.parentNode;
+            if (rowNode) {
+              var selStart = null, selEnd = null;
+              try { selStart = activeEl.selectionStart; selEnd = activeEl.selectionEnd; } catch (e) { /* ignore */ }
+              jumpFocus = { candidate: rowNode.getAttribute("data-candidate"), start: selStart, end: selEnd };
+            }
+          }
           myRankingList.innerHTML = "";
           var vis = visibleMyList();
           var myRanks = computeMyRanks();
@@ -2453,7 +2562,14 @@
             jumpInput.max = String(myOrder.length);
             jumpInput.step = "1";
             jumpInput.placeholder = String(rank);
+            jumpInput.setAttribute("lang", "ja");
             jumpInput.setAttribute("aria-label", parts.name + "を移動する順位（1〜" + myOrder.length + "）");
+            if (Object.prototype.hasOwnProperty.call(jumpDrafts, c)) jumpInput.value = jumpDrafts[c];
+            (function (cand, input) {
+              input.addEventListener("input", function () {
+                if (input.value) { jumpDrafts[cand] = input.value; } else { delete jumpDrafts[cand]; }
+              });
+            })(c, jumpInput);
             var jumpUnit = document.createElement("span");
             jumpUnit.textContent = "位へ";
             var jumpBtn = document.createElement("button");
@@ -2480,6 +2596,7 @@
               jump.addEventListener("submit", function (ev) {
                 ev.preventDefault();
                 if (input.value === "") return;
+                delete jumpDrafts[cand];
                 moveToRank(cand, input.value);
               });
             })(c, jumpInput);
@@ -2488,6 +2605,21 @@
             myRankingList.appendChild(row);
           });
           mySearchEmptyBox.classList.toggle("hidden", !(mySearchQuery && vis.length === 0));
+          if (jumpFocus) {
+            var newRows = myRankingList.querySelectorAll(".rank-row");
+            for (var ri = 0; ri < newRows.length; ri++) {
+              if (newRows[ri].getAttribute("data-candidate") === jumpFocus.candidate) {
+                var newInput = newRows[ri].querySelector(".rank-jump input");
+                if (newInput) {
+                  newInput.focus();
+                  try {
+                    if (jumpFocus.start !== null && newInput.setSelectionRange) newInput.setSelectionRange(jumpFocus.start, jumpFocus.end);
+                  } catch (e) { /* ignore */ }
+                }
+                break;
+              }
+            }
+          }
         }
 
         /* ---- tier lists (personal, saved in this browser only) ----
@@ -2519,6 +2651,11 @@
         var tierSelected = null;
         var tierSearchQuery = "";
         var tierListFormMode = null; /* null | "new" | "rename" */
+        /* Draft of the tier-list name being typed, kept across form
+           re-renders so the text (and the IME composition in it) is
+           never lost; focus is only grabbed when the form is opened. */
+        var tierNameDraft = { mode: null, value: "" };
+        var tierFormFocusPending = false;
 
         function sanitizeTierMap(obj) {
           var out = {};
@@ -2612,6 +2749,8 @@
           tierListForm.innerHTML = "";
           if (!tierListFormMode) {
             tierListForm.classList.add("hidden");
+            tierNameDraft.mode = null;
+            tierNameDraft.value = "";
             return;
           }
           tierListForm.classList.remove("hidden");
@@ -2628,6 +2767,11 @@
           input.autocomplete = "off";
           input.spellcheck = false;
           if (!isNew) input.value = getActiveTierList().name;
+          if (tierNameDraft.mode === tierListFormMode && tierNameDraft.value) input.value = tierNameDraft.value;
+          input.addEventListener("input", function () {
+            tierNameDraft.mode = tierListFormMode;
+            tierNameDraft.value = input.value;
+          });
           var err = document.createElement("span");
           err.className = "form-error hidden";
           err.setAttribute("role", "alert");
@@ -2666,14 +2810,18 @@
             renderTierListForm();
           });
           input.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") { e.preventDefault(); submit.click(); }
+            /* IME変換中のEnterは変換の確定操作なので、送信扱いにしない */
+            if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit.click(); }
           });
           tierListForm.appendChild(label);
           tierListForm.appendChild(input);
           tierListForm.appendChild(submit);
           tierListForm.appendChild(cancel);
           tierListForm.appendChild(err);
-          input.focus();
+          if (tierFormFocusPending) {
+            tierFormFocusPending = false;
+            input.focus();
+          }
         }
 
         function renderTierListDeleteConfirm(show) {
@@ -2714,7 +2862,7 @@
 
         function matchesTierSearch(c) {
           if (!tierSearchQuery) return true;
-          return c.toLowerCase().indexOf(tierSearchQuery) !== -1;
+          return SEARCH_TEXT[c].indexOf(tierSearchQuery) !== -1;
         }
 
         function setTier(candidate, tier) {
@@ -2911,11 +3059,13 @@
         });
         tierListNewBtn.addEventListener("click", function () {
           tierListFormMode = tierListFormMode === "new" ? null : "new";
+          tierFormFocusPending = tierListFormMode !== null;
           renderTierListDeleteConfirm(false);
           renderTierListForm();
         });
         tierListRenameBtn.addEventListener("click", function () {
           tierListFormMode = tierListFormMode === "rename" ? null : "rename";
+          tierFormFocusPending = tierListFormMode !== null;
           renderTierListDeleteConfirm(false);
           renderTierListForm();
         });
@@ -2927,24 +3077,34 @@
         });
 
         var tierSearchComposing = false;
+        var tierSearchTimer = null;
         function applyTierSearch() {
           /* Same IME-safe pattern as the other search boxes: the input
              is static and never recreated, so focus/IME survive. */
-          tierSearchQuery = tierSearchInput.value.trim().toLowerCase();
+          tierSearchQuery = normalizeForSearch(tierSearchInput.value.trim());
           tierSearchClear.classList.toggle("hidden", tierSearchInput.value === "");
           renderTierPool();
+        }
+        function cancelTierSearchTimer() {
+          if (tierSearchTimer) { clearTimeout(tierSearchTimer); tierSearchTimer = null; }
+        }
+        function scheduleTierSearch() {
+          cancelTierSearchTimer();
+          tierSearchTimer = setTimeout(function () { tierSearchTimer = null; applyTierSearch(); }, 120);
         }
         tierSearchInput.addEventListener("compositionstart", function () { tierSearchComposing = true; });
         tierSearchInput.addEventListener("compositionend", function () {
           tierSearchComposing = false;
+          cancelTierSearchTimer();
           applyTierSearch();
         });
         tierSearchInput.addEventListener("input", function (e) {
           if (tierSearchComposing || e.isComposing) return;
-          applyTierSearch();
+          scheduleTierSearch();
         });
         tierSearchClear.addEventListener("click", function () {
           tierSearchComposing = false;
+          cancelTierSearchTimer();
           tierSearchInput.value = "";
           applyTierSearch();
           tierSearchInput.focus();
@@ -3367,24 +3527,34 @@
         });
 
         var mySearchComposing = false;
+        var mySearchTimer = null;
         function applyMySearch() {
           /* Same as the main search: the input element is static and is
              never recreated by renderMyRanking(), so focus/IME survive. */
-          mySearchQuery = mySearchInput.value.trim().toLowerCase();
+          mySearchQuery = normalizeForSearch(mySearchInput.value.trim());
           mySearchClear.classList.toggle("hidden", mySearchInput.value === "");
           renderMyRanking();
+        }
+        function cancelMySearchTimer() {
+          if (mySearchTimer) { clearTimeout(mySearchTimer); mySearchTimer = null; }
+        }
+        function scheduleMySearch() {
+          cancelMySearchTimer();
+          mySearchTimer = setTimeout(function () { mySearchTimer = null; applyMySearch(); }, 120);
         }
         mySearchInput.addEventListener("compositionstart", function () { mySearchComposing = true; });
         mySearchInput.addEventListener("compositionend", function () {
           mySearchComposing = false;
+          cancelMySearchTimer();
           applyMySearch();
         });
         mySearchInput.addEventListener("input", function (e) {
           if (mySearchComposing || e.isComposing) return;
-          applyMySearch();
+          scheduleMySearch();
         });
         mySearchClear.addEventListener("click", function () {
           mySearchComposing = false;
+          cancelMySearchTimer();
           mySearchInput.value = "";
           applyMySearch();
           mySearchInput.focus();
