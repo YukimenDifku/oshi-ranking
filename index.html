@@ -2319,10 +2319,83 @@
             var raw = localStorage.getItem(LS_MY_ORDER);
             if (raw) {
               var arr = JSON.parse(raw);
-              if (Object.prototype.toString.call(arr) === "[object Array]" && arr.length === CANDIDATES.length) {
-                var ok = true;
-                CANDIDATES.forEach(function (c) { if (arr.indexOf(c) === -1) ok = false; });
-                if (ok) { myOrderWasValid = true; return arr.slice(); }
+              if (Object.prototype.toString.call(arr) === "[object Array]") {
+                /* Merge the saved order with the current candidate list
+                   instead of discarding it when the roster changes:
+                   characters that still exist keep their saved relative
+                   order, removed characters drop out, and each new
+                   character is inserted at the position it holds in the
+                   default order (next to its default-order neighbours).
+                   Only the reset button returns to the plain default.
+                   A character's identity for this merge is its name plus
+                   which occurrence of that name it is (1st, 2nd, ...):
+                   different characters can share one name (e.g. the two
+                   ジャアクキング in different works), and keying the merge
+                   by name alone would collapse the 2nd and later ones
+                   into the 1st and drop them from the ranking. So the
+                   nth saved entry of a name is matched to the nth
+                   candidate of that name, and every candidate survives. */
+                var candKeyOf = {};
+                var candByKey = {};
+                var nameOccCount = {};
+                CANDIDATES.forEach(function (c) {
+                  var nm = splitName(c).name;
+                  var occ = nameOccCount[nm] || 0;
+                  nameOccCount[nm] = occ + 1;
+                  var key = nm + "#" + occ;
+                  candKeyOf[c] = key;
+                  candByKey[key] = c;
+                });
+                var claimed = {};
+                var merged = [];
+                var nextBareOcc = {};
+                arr.forEach(function (entry) {
+                  if (typeof entry !== "string") return;
+                  var key = null;
+                  if (Object.prototype.hasOwnProperty.call(candKeyOf, entry)) {
+                    key = candKeyOf[entry];
+                  } else {
+                    /* A saved entry that matches no candidate as-is
+                       (e.g. stored as a bare name) claims the next
+                       still-unclaimed occurrence of its name, in order,
+                       so the nth entry of a name lands on the nth
+                       candidate of that name. */
+                    var bnm = splitName(entry).name;
+                    for (var bo = nextBareOcc[bnm] || 0; ; bo++) {
+                      var bk = bnm + "#" + bo;
+                      if (!Object.prototype.hasOwnProperty.call(candByKey, bk)) break;
+                      if (!claimed[bk]) { key = bk; nextBareOcc[bnm] = bo + 1; break; }
+                    }
+                  }
+                  if (key !== null && !claimed[key]) {
+                    claimed[key] = true;
+                    merged.push(candByKey[key]);
+                  }
+                });
+                if (merged.length) {
+                  myOrderWasValid = true;
+                  CANDIDATES.forEach(function (c, i) {
+                    if (claimed[candKeyOf[c]]) return;
+                    var at = -1;
+                    for (var j = i - 1; j >= 0; j--) {
+                      var p = merged.indexOf(CANDIDATES[j]);
+                      if (p !== -1) { at = p + 1; break; }
+                    }
+                    if (at === -1) {
+                      for (var k = i + 1; k < CANDIDATES.length; k++) {
+                        var q = merged.indexOf(CANDIDATES[k]);
+                        if (q !== -1) { at = q; break; }
+                      }
+                    }
+                    if (at === -1) at = merged.length;
+                    merged.splice(at, 0, c);
+                    claimed[candKeyOf[c]] = true;
+                  });
+                  /* Persist the merged order so the roster change is
+                     carried over once, not re-merged on every load. */
+                  try { localStorage.setItem(LS_MY_ORDER, JSON.stringify(merged)); } catch (e2) { /* ignore */ }
+                  return merged;
+                }
               }
             }
           } catch (e) { /* ignore */ }
@@ -2340,9 +2413,11 @@
            with the character directly above it in the current order.
            The flag belongs to the character, so it survives drags and
            rank jumps; whoever ends up directly above becomes the tie
-           partner. Stored as an array of candidate names. When the
-           saved order is invalid (e.g. the candidate count changed and
-           the order fell back to the default), ties reset too. */
+           partner. Stored as an array of candidate names. Ties are
+           kept per character across roster changes too: they load
+           whenever a saved order exists (the order itself is merged,
+           never discarded), and entries for characters that no longer
+           exist are dropped. Only the reset button clears them. */
         var LS_MY_TIES = "oshi_ranking_my_ties";
         var myTies = loadMyTies();
 
