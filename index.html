@@ -755,10 +755,10 @@
       </div>
       <nav class="drawer-nav">
         <button type="button" class="drawer-item" data-menu-tab="all">みんなのランキング</button>
+        <button type="button" class="drawer-item" id="menuRankingBtn">集計ランキングへ</button>
         <button type="button" class="drawer-item" data-menu-tab="mine">自分のランキング</button>
         <button type="button" class="drawer-item" data-menu-tab="howto">使い方</button>
         <hr class="drawer-divider" />
-        <a class="drawer-item" href="https://yukimendifku.github.io/aimy-iine-tracker/" target="_blank" rel="noopener">Aimyいいね記録帳<span class="drawer-arrow" aria-hidden="true">↗</span></a>
         <button type="button" class="drawer-item" id="menuTopBtn">ページの先頭へ戻る</button>
       </nav>
     </aside>
@@ -1793,6 +1793,7 @@
         var menuOverlay = document.getElementById("menuOverlay");
         var drawerClose = document.getElementById("drawerClose");
         var menuTopBtn = document.getElementById("menuTopBtn");
+        var menuRankingBtn = document.getElementById("menuRankingBtn");
         var menuOpen = false;
 
         function setMenu(open) {
@@ -1816,6 +1817,17 @@
             showTab(btn.getAttribute("data-menu-tab"));
             setMenu(false);
           });
+        });
+        menuRankingBtn.addEventListener("click", function () {
+          showTab("all");
+          setMenu(false);
+          var rankSection = document.getElementById("rankingList");
+          if (rankSection) {
+            /* Wait a frame so the just-shown panel is laid out before scrolling. */
+            requestAnimationFrame(function () {
+              rankSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }
         });
         menuTopBtn.addEventListener("click", function () {
           setMenu(false);
