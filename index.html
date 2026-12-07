@@ -1071,6 +1071,46 @@
         margin-top: 10px;
         display: flex;
         justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .comment-translate-btn {
+        min-height: 2.5rem;
+        padding: 6px 18px;
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.9rem;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .comment-translate-btn:active { background: var(--accent-soft); }
+      .comment-translate-btn:disabled { opacity: 0.55; cursor: wait; }
+      .comment-translation {
+        margin-top: 10px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        font-size: 0.98rem;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .comment-translation .tr-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--accent-strong);
+        margin-bottom: 2px;
+      }
+      .comment-translation.is-status { color: var(--text-sub); }
+      .comment-translation.is-error {
+        color: var(--error-text);
+        background: var(--error-bg);
+        border-color: var(--error-text);
+        font-weight: 700;
       }
       .comment-delete-btn {
         min-height: 2.5rem;
@@ -1493,7 +1533,7 @@
       <div id="panelComments" role="tabpanel" aria-labelledby="tabComments" class="hidden">
         <section aria-labelledby="commentsHeading">
           <h2 id="commentsHeading">コメント</h2>
-          <p class="note">追加してほしいキャラや感想を書いてね</p>
+          <p class="note">追加してほしいキャラや感想を書いてね。外国の言葉で書かれたコメントは、各コメントの「翻訳」ボタンで日本語に翻訳して読めます（日本語のコメントは英語に翻訳されます）。</p>
           <div class="admin-active hidden" id="adminActive" role="status">
             <span class="admin-badge">管理モード中</span>
             <span class="admin-active-note">すべてのコメントに削除ボタンが表示されます。</span>
@@ -3169,6 +3209,10 @@
         var commentDeletingId = null;
         var commentConfirmingId = null;
         var commentRowsCache = [];
+        /* Translation results live only in this in-memory map (keyed by
+           comment id) for the current display; they are never saved to
+           the database. */
+        var commentTranslations = {};
         var SS_ADMIN_PASS = "oshi_ranking_admin_pass";
         var adminActive = document.getElementById("adminActive");
         var adminExitBtn = document.getElementById("adminExitBtn");
@@ -3246,6 +3290,87 @@
           });
         }
 
+        /* ---- comment auto-translation (free key-less APIs, browser-side) ----
+           Primary: Google Translate's free gtx endpoint with automatic
+           source-language detection. If the comment turns out to be
+           Japanese, it is translated into English instead. Fallback:
+           MyMemory (no key needed), with a kana/kanji heuristic for the
+           source language. Results are display-only. */
+        function looksJapanese(text) {
+          return /[぀-ヿ㐀-鿿]/.test(text);
+        }
+        function joinGtxParts(data) {
+          var out = "";
+          var parts = (data && data[0]) || [];
+          for (var i = 0; i < parts.length; i++) {
+            if (parts[i] && parts[i][0]) out += parts[i][0];
+          }
+          return out;
+        }
+        function gtxTranslate(text, from, to) {
+          var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+            encodeURIComponent(from) + "&tl=" + encodeURIComponent(to) + "&dt=t&q=" + encodeURIComponent(text);
+          return fetch(url).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          });
+        }
+        function fetchCommentTranslation(text) {
+          return gtxTranslate(text, "auto", "ja").then(function (data) {
+            var detected = data && data[2] ? String(data[2]) : "";
+            if (detected.indexOf("ja") === 0) {
+              return gtxTranslate(text, "ja", "en").then(function (data2) {
+                var out = joinGtxParts(data2);
+                if (!out) throw new Error("empty translation");
+                return { text: out, target: "en" };
+              });
+            }
+            var out = joinGtxParts(data);
+            if (!out) throw new Error("empty translation");
+            return { text: out, target: "ja" };
+          }).catch(function () {
+            var from = looksJapanese(text) ? "ja" : "en";
+            var to = from === "ja" ? "en" : "ja";
+            var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
+              "&langpair=" + encodeURIComponent(from + "|" + to);
+            return fetch(url).then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            }).then(function (data) {
+              var t = data && data.responseData && data.responseData.translatedText
+                ? String(data.responseData.translatedText) : "";
+              /* MyMemory answers quota/length problems with HTTP 200 and
+                 a warning sentence in place of the translation (and/or a
+                 non-200 responseStatus) — treat those as failures so the
+                 warning is never shown as if it were the translation. */
+              var status = data && data.responseStatus ? String(data.responseStatus) : "200";
+              if (!t || status !== "200" || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(t)) {
+                throw new Error("empty translation");
+              }
+              return { text: t, target: to };
+            });
+          });
+        }
+        function toggleCommentTranslation(key, bodyText) {
+          var st = commentTranslations[key];
+          if (st && st.status === "loading") return;
+          if (st && st.status === "done") {
+            st.visible = !st.visible;
+            renderComments(commentRowsCache);
+            return;
+          }
+          /* First click, or a retry after an error. */
+          commentTranslations[key] = { status: "loading", visible: true, text: "", target: "ja" };
+          renderComments(commentRowsCache);
+          fetchCommentTranslation(bodyText).then(function (result) {
+            commentTranslations[key] = { status: "done", visible: true, text: result.text, target: result.target };
+            renderComments(commentRowsCache);
+          }).catch(function () {
+            commentTranslations[key] = { status: "error", visible: true, text: "", target: "ja" };
+            renderComments(commentRowsCache);
+          });
+        }
+
         function deleteComment(id) {
           if (commentDeletingId !== null) return;
           commentDeletingId = id;
@@ -3300,7 +3425,7 @@
              as plain text and never interpreted as HTML. */
           commentRowsCache = rows;
           commentList.innerHTML = "";
-          rows.forEach(function (r) {
+          rows.forEach(function (r, rowIndex) {
             var rowEl = document.createElement("div");
             rowEl.className = "comment-row";
 
@@ -3321,6 +3446,50 @@
 
             rowEl.appendChild(meta);
             rowEl.appendChild(bodyEl);
+
+            /* Translation area + 翻訳 button (every comment). The result
+               is kept only in commentTranslations for this display. */
+            var trKey = (r && r.id !== undefined && r.id !== null) ? "id:" + String(r.id) : "row:" + rowIndex;
+            var trState = commentTranslations[trKey];
+            if (trState && trState.visible) {
+              var trBox = document.createElement("div");
+              trBox.className = "comment-translation";
+              if (trState.status === "loading") {
+                trBox.classList.add("is-status");
+                trBox.textContent = "翻訳中…";
+              } else if (trState.status === "error") {
+                trBox.classList.add("is-error");
+                trBox.textContent = "翻訳できませんでした";
+              } else {
+                var trLabel = document.createElement("span");
+                trLabel.className = "tr-label";
+                trLabel.textContent = trState.target === "en" ? "英語訳" : "日本語訳";
+                var trText = document.createElement("span");
+                trText.textContent = trState.text || "";
+                trBox.appendChild(trLabel);
+                trBox.appendChild(trText);
+              }
+              rowEl.appendChild(trBox);
+            }
+            var actions = document.createElement("div");
+            actions.className = "comment-actions";
+            var trBtn = document.createElement("button");
+            trBtn.type = "button";
+            trBtn.className = "comment-translate-btn";
+            if (trState && trState.status === "loading") {
+              trBtn.textContent = "翻訳中…";
+              trBtn.disabled = true;
+            } else if (trState && trState.status === "done" && trState.visible) {
+              trBtn.textContent = "翻訳を隠す";
+            } else {
+              trBtn.textContent = "翻訳";
+            }
+            trBtn.setAttribute("aria-expanded", trState && trState.visible ? "true" : "false");
+            (function (key, text) {
+              trBtn.addEventListener("click", function () { toggleCommentTranslation(key, text); });
+            })(trKey, bodyEl.textContent);
+            actions.appendChild(trBtn);
+            rowEl.appendChild(actions);
 
             /* Delete button for own comments (fetchComments marks each
                row is_mine from a token-filtered query that returns only
@@ -3361,8 +3530,6 @@
                   confirmBox.appendChild(cancelBtn);
                   rowEl.appendChild(confirmBox);
                 } else {
-                  var actions = document.createElement("div");
-                  actions.className = "comment-actions";
                   var delBtn = document.createElement("button");
                   delBtn.type = "button";
                   delBtn.className = "comment-delete-btn";
@@ -3374,7 +3541,6 @@
                     renderComments(commentRowsCache);
                   });
                   actions.appendChild(delBtn);
-                  rowEl.appendChild(actions);
                 }
               })(r.id);
             }
