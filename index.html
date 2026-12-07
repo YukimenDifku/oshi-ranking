@@ -440,18 +440,38 @@
         border: 1px solid var(--border);
         border-radius: 999px;
         box-shadow: var(--shadow);
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        overscroll-behavior-x: contain;
       }
+      .tabs::-webkit-scrollbar { display: none; }
       .tab-btn {
-        flex: 1;
+        flex: 1 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
         border: none;
         background: transparent;
         color: var(--text-sub);
         font-size: 0.98rem;
         font-weight: 700;
+        line-height: 1.4;
+        white-space: nowrap;
+        word-break: keep-all;
         border-radius: 999px;
-        padding: 8px 10px;
+        padding: 10px 18px;
         transition: background 0.15s ease, color 0.15s ease;
       }
+      .tab-btn .tab-icon {
+        flex: none;
+        font-size: 1.08em;
+        line-height: 1;
+      }
+      .tab-btn .tab-label { white-space: nowrap; }
       .tab-btn.is-active {
         background: var(--accent);
         color: #fff;
@@ -963,8 +983,21 @@
         font-weight: 700;
       }
       .admin-exit-btn:active { background: var(--accent); color: #fff; }
-      @media (max-width: 520px) {
-        .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
+      @media (max-width: 640px) {
+        .tabs {
+          gap: 4px;
+          padding: 5px;
+          justify-content: flex-start;
+        }
+        .tab-btn {
+          flex: 0 0 auto;
+          font-size: 0.94rem;
+          padding: 10px 16px;
+          min-height: 2.75rem;
+        }
+      }
+      @media (max-width: 380px) {
+        .tab-btn { font-size: 0.9rem; padding: 10px 14px; }
       }
 
       /* ---- hamburger menu ---- */
@@ -1057,6 +1090,13 @@
         text-align: left;
         text-decoration: none;
       }
+      .drawer-item .drawer-icon {
+        flex: none;
+        width: 1.5em;
+        text-align: center;
+        font-size: 1.1em;
+        line-height: 1;
+      }
       .drawer-item:hover { background: var(--surface-2); }
       .drawer-item:active { background: var(--accent-soft); }
       .drawer-item .drawer-arrow {
@@ -1102,14 +1142,14 @@
         <button type="button" class="drawer-close" id="drawerClose" aria-label="メニューを閉じる">×</button>
       </div>
       <nav class="drawer-nav">
-        <button type="button" class="drawer-item" data-menu-tab="all">みんなのランキング</button>
-        <button type="button" class="drawer-item" id="menuRankingBtn">集計ランキングへ</button>
-        <button type="button" class="drawer-item" data-menu-tab="mine">自分のランキング</button>
-        <button type="button" class="drawer-item" data-menu-tab="tier">ティア表</button>
-        <button type="button" class="drawer-item" data-menu-tab="howto">使い方</button>
-        <button type="button" class="drawer-item" data-menu-tab="comments">コメント</button>
+        <button type="button" class="drawer-item" data-menu-tab="all"><span class="drawer-icon" aria-hidden="true">🏆</span>みんなのランキング</button>
+        <button type="button" class="drawer-item" id="menuRankingBtn"><span class="drawer-icon" aria-hidden="true">🏆</span>集計ランキングへ</button>
+        <button type="button" class="drawer-item" data-menu-tab="mine"><span class="drawer-icon" aria-hidden="true">👤</span>自分のランキング</button>
+        <button type="button" class="drawer-item" data-menu-tab="tier"><span class="drawer-icon" aria-hidden="true">📊</span>ティア表</button>
+        <button type="button" class="drawer-item" data-menu-tab="howto"><span class="drawer-icon" aria-hidden="true">❓</span>使い方</button>
+        <button type="button" class="drawer-item" data-menu-tab="comments"><span class="drawer-icon" aria-hidden="true">💬</span>コメント</button>
         <hr class="drawer-divider" />
-        <button type="button" class="drawer-item" id="menuTopBtn">ページの先頭へ戻る</button>
+        <button type="button" class="drawer-item" id="menuTopBtn"><span class="drawer-icon" aria-hidden="true">⬆️</span>ページの先頭へ戻る</button>
       </nav>
     </aside>
 
@@ -1120,11 +1160,11 @@
       </header>
 
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
-        <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll">みんなのランキング</button>
-        <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine">自分のランキング</button>
-        <button type="button" class="tab-btn" id="tabTier" role="tab" aria-selected="false" aria-controls="panelTier">ティア表</button>
-        <button type="button" class="tab-btn" id="tabHowto" role="tab" aria-selected="false" aria-controls="panelHowto">使い方</button>
-        <button type="button" class="tab-btn" id="tabComments" role="tab" aria-selected="false" aria-controls="panelComments">コメント</button>
+        <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll"><span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">みんなのランキング</span></button>
+        <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine"><span class="tab-icon" aria-hidden="true">👤</span><span class="tab-label">自分のランキング</span></button>
+        <button type="button" class="tab-btn" id="tabTier" role="tab" aria-selected="false" aria-controls="panelTier"><span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">ティア表</span></button>
+        <button type="button" class="tab-btn" id="tabHowto" role="tab" aria-selected="false" aria-controls="panelHowto"><span class="tab-icon" aria-hidden="true">❓</span><span class="tab-label">使い方</span></button>
+        <button type="button" class="tab-btn" id="tabComments" role="tab" aria-selected="false" aria-controls="panelComments"><span class="tab-icon" aria-hidden="true">💬</span><span class="tab-label">コメント</span></button>
       </nav>
 
       <div id="panelAll" role="tabpanel" aria-labelledby="tabAll">
@@ -1894,6 +1934,7 @@
 
         /* ---- my ranking (personal, saved in this browser only) ---- */
         var LS_MY_ORDER = "oshi_ranking_my_order";
+        var tabsBar = document.querySelector(".tabs");
         var tabAll = document.getElementById("tabAll");
         var tabMine = document.getElementById("tabMine");
         var tabHowto = document.getElementById("tabHowto");
@@ -2536,6 +2577,19 @@
           panelTier.classList.toggle("hidden", !isTier);
           panelHowto.classList.toggle("hidden", !isHowto);
           panelComments.classList.toggle("hidden", !isComments);
+          if (tabsBar) {
+            var activeTab = isAll ? tabAll : isMine ? tabMine : isTier ? tabTier : isHowto ? tabHowto : tabComments;
+            if (activeTab && tabsBar.scrollWidth > tabsBar.clientWidth) {
+              var targetLeft = activeTab.offsetLeft - (tabsBar.clientWidth - activeTab.offsetWidth) / 2;
+              if (targetLeft < 0) targetLeft = 0;
+              var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              try {
+                tabsBar.scrollTo({ left: targetLeft, behavior: reduceMotion ? "auto" : "smooth" });
+              } catch (e) {
+                tabsBar.scrollLeft = targetLeft;
+              }
+            }
+          }
           if (isComments && !commentsLoaded) fetchComments();
         }
 
