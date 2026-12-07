@@ -2325,6 +2325,7 @@
             img.alt = "";
             img.setAttribute("aria-hidden", "true");
             img.loading = "lazy";
+            img.decoding = "async";
             img.onerror = function () {
               if (img.parentNode) img.parentNode.removeChild(img);
             };
