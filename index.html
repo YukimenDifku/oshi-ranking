@@ -777,6 +777,40 @@
         font-size: 0.85rem;
         font-weight: 700;
       }
+      /* ---- comments admin (only shown in admin mode) ---- */
+      .admin-active {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+      }
+      .admin-badge {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--accent-strong);
+      }
+      .admin-active-note {
+        font-size: 0.85rem;
+        color: var(--text);
+        flex: 1;
+        min-width: 10em;
+      }
+      .admin-exit-btn {
+        min-height: 2.25rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--accent);
+        background: var(--surface);
+        color: var(--accent-strong);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      .admin-exit-btn:active { background: var(--accent); color: #fff; }
       @media (max-width: 520px) {
         .tab-btn { font-size: 0.86rem; padding: 8px 4px; }
       }
@@ -1037,6 +1071,11 @@
         <section aria-labelledby="commentsHeading">
           <h2 id="commentsHeading">コメント</h2>
           <p class="note">追加してほしいキャラや感想を書いてね</p>
+          <div class="admin-active hidden" id="adminActive" role="status">
+            <span class="admin-badge">管理モード中</span>
+            <span class="admin-active-note">すべてのコメントに削除ボタンが表示されます。</span>
+            <button type="button" class="admin-exit-btn" id="adminExitBtn">管理モードを終了</button>
+          </div>
           <form class="comment-form" id="commentForm" novalidate>
             <div class="comment-field">
               <label for="commentName">名前<span class="optional">（任意・未入力なら「名無し」）</span></label>
@@ -1999,6 +2038,53 @@
         var commentDeletingId = null;
         var commentConfirmingId = null;
         var commentRowsCache = [];
+        var SS_ADMIN_PASS = "oshi_ranking_admin_pass";
+        var adminActive = document.getElementById("adminActive");
+        var adminExitBtn = document.getElementById("adminExitBtn");
+
+        /* Admin mode is entered only via the admin-only link: when the
+           page is opened with ?kanri=<code> (or #kanri=<code>), store
+           that code in sessionStorage, then immediately strip it from
+           the visible URL with history.replaceState — this script runs
+           before the analytics script at the end of the body loads, so
+           the code never reaches the address bar history entry or the
+           analytics page-view URL. Normal visits (no parameter, nothing
+           stored) never see any admin UI. The code itself is never
+           written in this page; the server checks it on every admin
+           delete. */
+        (function captureAdminParam() {
+          try {
+            var kanri = new URLSearchParams(window.location.search).get("kanri");
+            if (!kanri && window.location.hash.length > 1) {
+              kanri = new URLSearchParams(window.location.hash.slice(1)).get("kanri");
+            }
+            if (kanri) {
+              sessionStorage.setItem(SS_ADMIN_PASS, kanri);
+              var clean = new URL(window.location.href);
+              clean.searchParams.delete("kanri");
+              clean.hash = "";
+              history.replaceState(null, "", clean.pathname + clean.search);
+            }
+          } catch (e) { /* ignore */ }
+        })();
+
+        function getAdminPass() {
+          try { return sessionStorage.getItem(SS_ADMIN_PASS); } catch (e) { return null; }
+        }
+        function isAdminMode() {
+          var p = getAdminPass();
+          return !!(p && p.length);
+        }
+        function updateAdminUI() {
+          adminActive.classList.toggle("hidden", !isAdminMode());
+        }
+        adminExitBtn.addEventListener("click", function () {
+          try { sessionStorage.removeItem(SS_ADMIN_PASS); } catch (e) { /* ignore */ }
+          commentConfirmingId = null;
+          updateAdminUI();
+          renderComments(commentRowsCache);
+        });
+        updateAdminUI();
 
         function commentHeaders(withJson) {
           var h = {
@@ -2051,6 +2137,33 @@
           });
         }
 
+        function adminDeleteComment(id) {
+          if (commentDeletingId !== null) return;
+          commentDeletingId = id;
+          renderComments(commentRowsCache);
+          return fetch(SUPABASE_URL + "/rest/v1/rpc/admin_delete_comment", {
+            method: "POST",
+            headers: commentHeaders(true),
+            body: JSON.stringify({ comment_id: id, admin_pass: getAdminPass() })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
+          }).then(function (result) {
+            commentDeletingId = null;
+            if (result === true) {
+              commentConfirmingId = null;
+              showCommentStatus("コメントを削除しました。", false);
+              return fetchComments();
+            }
+            renderComments(commentRowsCache);
+            showCommentStatus("コードが違うか、削除できませんでした", true);
+          }).catch(function () {
+            commentDeletingId = null;
+            renderComments(commentRowsCache);
+            showCommentStatus("コードが違うか、削除できませんでした", true);
+          });
+        }
+
         function renderComments(rows) {
           /* Built with textContent only, so comment text is always shown
              as plain text and never interpreted as HTML. */
@@ -2078,13 +2191,14 @@
             rowEl.appendChild(meta);
             rowEl.appendChild(bodyEl);
 
-            /* Delete button only for own comments: fetchComments marks
-               each row is_mine from a token-filtered query that returns
-               only this browser's own comment ids, so other people's
-               tokens are never sent to this browser. Past comments
-               without a token never match and get no button. */
+            /* Delete button for own comments (fetchComments marks each
+               row is_mine from a token-filtered query that returns only
+               this browser's own comment ids, so other people's tokens
+               are never sent to this browser), and for every comment
+               while admin mode is on. */
             var isMine = !!(r && r.is_mine);
-            if (isMine && r.id !== undefined && r.id !== null) {
+            var canDelete = (isMine || isAdminMode()) && r && r.id !== undefined && r.id !== null;
+            if (canDelete) {
               (function (commentId) {
                 if (commentConfirmingId !== null && String(commentConfirmingId) === String(commentId)) {
                   var confirmBox = document.createElement("div");
@@ -2099,7 +2213,9 @@
                   confirmBtn.className = "comment-delete-confirm-btn";
                   confirmBtn.textContent = commentDeletingId !== null && String(commentDeletingId) === String(commentId) ? "削除中…" : "削除する";
                   confirmBtn.disabled = commentDeletingId !== null;
-                  confirmBtn.addEventListener("click", function () { deleteComment(commentId); });
+                  confirmBtn.addEventListener("click", function () {
+                    if (isAdminMode()) { adminDeleteComment(commentId); } else { deleteComment(commentId); }
+                  });
                   var cancelBtn = document.createElement("button");
                   cancelBtn.type = "button";
                   cancelBtn.className = "comment-delete-cancel-btn";
@@ -2120,7 +2236,7 @@
                   delBtn.type = "button";
                   delBtn.className = "comment-delete-btn";
                   delBtn.textContent = "削除";
-                  delBtn.setAttribute("aria-label", "自分のコメントを削除");
+                  delBtn.setAttribute("aria-label", isAdminMode() ? "このコメントを削除（管理）" : "自分のコメントを削除");
                   delBtn.disabled = commentDeletingId !== null;
                   delBtn.addEventListener("click", function () {
                     commentConfirmingId = commentId;
