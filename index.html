@@ -148,16 +148,34 @@
       }
 
       /* ---- vote grid ---- */
-      .vote-grid {
+      .vote-grid { display: block; }
+      .vote-subgrid {
         display: grid;
         grid-template-columns: 1fr;
         gap: 10px;
       }
+      .group-heading {
+        margin: 22px 0 10px;
+        font-size: 1rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .group-heading::before {
+        content: "";
+        width: 5px;
+        height: 1.1em;
+        border-radius: 3px;
+        background: var(--accent);
+        flex: none;
+      }
+      .group-heading-my { margin: 10px 0 0; font-size: 0.95rem; }
       @media (min-width: 480px) {
-        .vote-grid { grid-template-columns: 1fr 1fr; }
+        .vote-subgrid { grid-template-columns: 1fr 1fr; }
       }
       @media (min-width: 820px) {
-        .vote-grid { grid-template-columns: repeat(4, 1fr); }
+        .vote-subgrid { grid-template-columns: repeat(4, 1fr); }
         .vote-card { flex-direction: column; align-items: flex-start; gap: 8px; }
         .vote-card .vote-label { align-self: stretch; justify-content: center; }
       }
@@ -492,7 +510,7 @@
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
-        <p class="note">推しキャラのカードをタップすると、その場で投票されます。</p>
+        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全87人、グループごとに表示しています。</p>
         <div class="voted-banner" id="votedBanner" role="status"></div>
         <div class="change-area hidden" id="changeArea">
           <button type="button" class="change-btn" id="changeBtn">投票を変更する</button>
@@ -515,7 +533,7 @@
       <div id="panelMine" role="tabpanel" aria-labelledby="tabMine" class="hidden">
         <section aria-labelledby="myHeading">
           <h2 id="myHeading">自分のランキング</h2>
-          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。自分だけの1位〜6位をつけよう。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <p class="note">左のハンドルをドラッグして順番を入れ替えよう（▲▼ボタンでも動かせます）。全87人が対象で、自分だけの1位〜87位をつけよう。グループ見出しは、今の並び順でグループが切り替わる場所に表示されます。並び順はこのブラウザに保存され、他の人には見えません。</p>
           <div class="ranking-list" id="myRankingList"></div>
           <div class="my-actions">
             <button type="button" class="reset-btn" id="resetMyBtn">↺ 並び順をリセット</button>
@@ -530,14 +548,44 @@
       (function () {
         var SUPABASE_URL = "https://xntbjetjijhvjzthhdqn.supabase.co";
         var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhudGJqZXRqaWpodmp6dGhoZHFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MTE4OTgsImV4cCI6MjExMjE4Nzg5OH0.IN4bxaQdQYgPn-4ltdhZXWZjSrI-x6MfIIo1IZL9iiQ";
-        var CANDIDATES = [
-          "雪花ラミィ（ホロライブ）",
-          "宝鐘マリン（ホロライブ）",
-          "涼宮ハルヒ（涼宮ハルヒの憂鬱）",
-          "綾波レイ（新世紀エヴァンゲリオン）",
-          "惣流・アスカ・ラングレー（新世紀エヴァンゲリオン）",
-          "初音ミク（ボーカロイド）"
+        var WT = "（ワールドトリガー）";
+        var GROUPS = [
+          { label: null, members: [
+            "雪花ラミィ（ホロライブ）",
+            "宝鐘マリン（ホロライブ）",
+            "涼宮ハルヒ（涼宮ハルヒの憂鬱）",
+            "綾波レイ（新世紀エヴァンゲリオン）",
+            "惣流・アスカ・ラングレー（新世紀エヴァンゲリオン）",
+            "初音ミク（ボーカロイド）"
+          ] },
+          { label: "ワールドトリガー：本部上層部", names: ["城戸正宗", "忍田真史", "沢村響子", "鬼怒田本吉", "根付栄蔵", "唐沢克己", "林藤匠", "寺島雷蔵", "ミカエル・クローニン"] },
+          { label: "ワールドトリガー：S級", names: ["天羽月彦"] },
+          { label: "ワールドトリガー：玉狛第一", names: ["木崎レイジ", "迅悠一", "小南桐絵", "烏丸京介", "林道ゆり"] },
+          { label: "ワールドトリガー：太刀川隊", names: ["太刀川慶", "出水公平", "唯我尊", "国近柚宇"] },
+          { label: "ワールドトリガー：冬島隊", names: ["冬島慎次", "当真勇", "真木理佐"] },
+          { label: "ワールドトリガー：風間隊", names: ["風間蒼也", "歌川遼", "菊地原士郎", "三上歌歩"] },
+          { label: "ワールドトリガー：草壁隊", names: ["草壁早紀", "緑川駿", "佐伯竜司", "里見一馬", "宇野隼人"] },
+          { label: "ワールドトリガー：嵐山隊", names: ["嵐山准", "木虎藍", "時枝充", "佐鳥賢", "綾辻遥"] },
+          { label: "ワールドトリガー：加古隊", names: ["加古望", "黒江双葉", "喜多川真衣", "小早川杏"] },
+          { label: "ワールドトリガー：三輪隊", names: ["三輪秀次", "米谷陽介", "奈良坂透", "古寺章平", "月見蓮"] },
+          { label: "ワールドトリガー：片桐隊", names: ["片桐隆明", "一条雪丸", "桃園藤一郎", "尼倉亜澄", "結束夏凛"] },
+          { label: "ワールドトリガー：二宮隊", names: ["二宮匡貴", "犬飼澄晴", "辻新之助", "氷見亜季"] },
+          { label: "ワールドトリガー：玉狛第二", names: ["三雲修", "空閑遊真", "雨取千佳", "ヒュース・クローニン", "宇佐美栞"] },
+          { label: "ワールドトリガー：影浦隊", names: ["影浦雅人", "北添尋", "絵馬ユズル", "仁礼光"] },
+          { label: "ワールドトリガー：生駒隊", names: ["生駒達人", "水上敏志", "南沢海", "隠岐孝二", "細井真織"] },
+          { label: "ワールドトリガー：王子隊", names: ["王子一彰", "蔵内和紀", "樫尾由多喜", "橘高羽矢"] },
+          { label: "ワールドトリガー：東隊", names: ["東春秋", "小荒井登", "奥寺常幸", "人見摩子"] },
+          { label: "ワールドトリガー：那須隊", names: ["那須玲", "熊谷友子", "日浦茜", "志岐小夜子", "夏目出穂"] }
         ];
+        var CANDIDATES = [];
+        var CANDIDATE_GROUP = {};
+        GROUPS.forEach(function (g) {
+          var members = g.members ? g.members : g.names.map(function (n) { return n + WT; });
+          members.forEach(function (c) {
+            CANDIDATES.push(c);
+            CANDIDATE_GROUP[c] = g.label;
+          });
+        });
         var AVATAR_COLORS = ["#ff5c8a", "#f279a8", "#e86a9e", "#5aa7e8", "#e84f6d", "#8a6fe8", "#4f7de8", "#2fbfae"];
         var LS_VOTED = "oshi_ranking_voted";
         var LS_CANDIDATE = "oshi_ranking_candidate";
@@ -628,41 +676,53 @@
         function renderVoteGrid() {
           var voted = getVoted();
           voteGrid.innerHTML = "";
-          CANDIDATES.forEach(function (c, i) {
-            var parts = splitName(c);
-            var isMine = voted === c;
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "vote-card" + (isMine ? " is-mine" : "");
-            btn.disabled = changing ? (voting || isMine) : (!!voted || voting);
-            btn.setAttribute("aria-label", changing ? c + "に変更する" : c + "に投票する");
+          GROUPS.forEach(function (g) {
+            var members = g.members ? g.members : g.names.map(function (n) { return n + WT; });
+            if (g.label) {
+              var gh = document.createElement("h3");
+              gh.className = "group-heading";
+              gh.textContent = g.label;
+              voteGrid.appendChild(gh);
+            }
+            var sub = document.createElement("div");
+            sub.className = "vote-subgrid";
+            members.forEach(function (c) {
+              var parts = splitName(c);
+              var isMine = voted === c;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "vote-card" + (isMine ? " is-mine" : "");
+              btn.disabled = changing ? (voting || isMine) : (!!voted || voting);
+              btn.setAttribute("aria-label", changing ? c + "に変更する" : c + "に投票する");
 
-            var avatar = document.createElement("span");
-            avatar.className = "avatar";
-            avatar.style.background = AVATAR_COLORS[i % AVATAR_COLORS.length];
-            avatar.textContent = parts.name.charAt(0);
-            avatar.setAttribute("aria-hidden", "true");
+              var avatar = document.createElement("span");
+              avatar.className = "avatar";
+              avatar.style.background = AVATAR_COLORS[CANDIDATES.indexOf(c) % AVATAR_COLORS.length];
+              avatar.textContent = parts.name.charAt(0);
+              avatar.setAttribute("aria-hidden", "true");
 
-            var meta = document.createElement("span");
-            meta.className = "meta";
-            var nm = document.createElement("span");
-            nm.className = "cname";
-            nm.textContent = parts.name;
-            var wk = document.createElement("span");
-            wk.className = "cwork";
-            wk.textContent = parts.work;
-            meta.appendChild(nm);
-            meta.appendChild(wk);
+              var meta = document.createElement("span");
+              meta.className = "meta";
+              var nm = document.createElement("span");
+              nm.className = "cname";
+              nm.textContent = parts.name;
+              var wk = document.createElement("span");
+              wk.className = "cwork";
+              wk.textContent = parts.work;
+              meta.appendChild(nm);
+              meta.appendChild(wk);
 
-            var label = document.createElement("span");
-            label.className = "vote-label";
-            label.textContent = isMine ? "投票済み" : (voting ? "送信中…" : (changing ? "これに変更" : "投票"));
+              var label = document.createElement("span");
+              label.className = "vote-label";
+              label.textContent = isMine ? "投票済み" : (voting ? "送信中…" : (changing ? "これに変更" : "投票"));
 
-            btn.appendChild(avatar);
-            btn.appendChild(meta);
-            btn.appendChild(label);
-            btn.addEventListener("click", function () { if (changing) { changeVote(c); } else { vote(c); } });
-            voteGrid.appendChild(btn);
+              btn.appendChild(avatar);
+              btn.appendChild(meta);
+              btn.appendChild(label);
+              btn.addEventListener("click", function () { if (changing) { changeVote(c); } else { vote(c); } });
+              sub.appendChild(btn);
+            });
+            voteGrid.appendChild(sub);
           });
 
           if (voted) {
@@ -956,22 +1016,31 @@
           row.style.transform = "translateY(" + delta + "px) scale(1.02)";
         }
 
+        function myRows() {
+          return myRankingList.querySelectorAll(".rank-row");
+        }
+
         function onDragMove(e) {
           if (!dragState || e.pointerId !== dragState.pointerId) return;
           if (e.cancelable) e.preventDefault();
           var idx = myOrder.indexOf(dragState.candidate);
           if (idx === -1) { endDrag(e); return; }
-          var row = myRankingList.children[idx];
+          var row = myRows()[idx];
           if (!row) return;
           var delta = e.clientY - dragState.startY;
           var step = dragState.height + 10; /* row height + list gap */
+          var nbRow = delta > 0 ? myRows()[idx + 1] : (delta < 0 ? myRows()[idx - 1] : null);
+          if (nbRow) {
+            var dd = Math.abs(nbRow.offsetTop - row.offsetTop);
+            if (dd > 0) step = dd;
+          }
           if (delta > step / 2 && idx < myOrder.length - 1) {
             var t1 = myOrder[idx]; myOrder[idx] = myOrder[idx + 1]; myOrder[idx + 1] = t1;
             dragState.startY += step;
             delta = e.clientY - dragState.startY;
             saveMyOrder();
             renderMyRanking();
-            var nr = myRankingList.children[idx + 1];
+            var nr = myRows()[idx + 1];
             if (nr) { dragState.height = nr.getBoundingClientRect().height; nr.classList.add("is-dragging"); applyDragTransform(nr, delta); }
             return;
           }
@@ -981,7 +1050,7 @@
             delta = e.clientY - dragState.startY;
             saveMyOrder();
             renderMyRanking();
-            var nr2 = myRankingList.children[idx - 1];
+            var nr2 = myRows()[idx - 1];
             if (nr2) { dragState.height = nr2.getBoundingClientRect().height; nr2.classList.add("is-dragging"); applyDragTransform(nr2, delta); }
             return;
           }
@@ -1006,7 +1075,7 @@
           if (e.cancelable) e.preventDefault();
           var idx = myOrder.indexOf(candidate);
           if (idx === -1) return;
-          var row = myRankingList.children[idx];
+          var row = myRows()[idx];
           if (!row) return;
           var rect = row.getBoundingClientRect();
           dragState = { candidate: candidate, pointerId: e.pointerId, startY: e.clientY, height: rect.height };
@@ -1021,7 +1090,7 @@
         function refocusHandle(candidate) {
           var idx = myOrder.indexOf(candidate);
           if (idx === -1) return;
-          var row = myRankingList.children[idx];
+          var row = myRows()[idx];
           if (!row) return;
           var h = row.querySelector(".drag-handle");
           if (h) h.focus();
@@ -1029,9 +1098,18 @@
 
         function renderMyRanking() {
           myRankingList.innerHTML = "";
+          var lastGroup = null;
           myOrder.forEach(function (c, idx) {
             var rank = idx + 1;
             var parts = splitName(c);
+            var grp = CANDIDATE_GROUP[c] || null;
+            if (grp && grp !== lastGroup) {
+              var gh = document.createElement("div");
+              gh.className = "group-heading group-heading-my";
+              gh.textContent = grp;
+              myRankingList.appendChild(gh);
+            }
+            if (grp) lastGroup = grp;
 
             var row = document.createElement("div");
             row.className = "rank-row" + (rank <= 3 ? " top" + rank : "");
