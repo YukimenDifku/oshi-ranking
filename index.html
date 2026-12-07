@@ -2073,10 +2073,29 @@
           errorBox.classList.add("hidden");
         }
 
+        /* ---- 再描画時のスクロール位置の維持 ----
+           リストを作り直すとページの高さが一瞬小さくなり、ブラウザが
+           スクロール位置を先頭側へ巻き戻してしまうことがある。再読み込みの
+           前に位置を覚えておき、描き直したあとで戻すことで、今見ている
+           場所のまま更新されるようにする。表示中のタブはデータの
+           再読み込みでは一切変えず、タブを押したとき（showTab）だけ
+           切り替わる。 */
+        function captureScroll() {
+          return window.scrollY !== undefined ? window.scrollY : document.documentElement.scrollTop;
+        }
+        function restoreScroll(y) {
+          if (typeof y !== "number" || !isFinite(y)) return;
+          if (Math.abs(captureScroll() - y) > 1) {
+            try { window.scrollTo(0, y); } catch (e) { /* ignore */ }
+          }
+        }
+
         function fetchVotes(showLoading) {
+          var scrollBefore = captureScroll();
           if (showLoading) {
+            /* 再読み込み中も今のランキングは消さずに残す。先に空にすると
+               ページの高さが潰れて先頭に飛んでしまうため。 */
             loadingBox.classList.remove("hidden");
-            rankingList.innerHTML = "";
             emptyBox.classList.add("hidden");
           }
           refreshBtn.disabled = true;
@@ -2098,11 +2117,13 @@
             hideError();
             loadingBox.classList.add("hidden");
             renderRanking();
+            restoreScroll(scrollBefore);
           }).catch(function () {
             loadingBox.classList.add("hidden");
             showError("投票データの読み込みに失敗しました。通信環境を確認して「更新」ボタンでもう一度お試しください。");
           }).then(function () {
             refreshBtn.disabled = false;
+            restoreScroll(scrollBefore);
           });
         }
 
@@ -2140,8 +2161,10 @@
 
         function vote(candidate) {
           if (voting || getVoted()) return;
+          var scrollBefore = captureScroll();
           voting = true;
           renderVoteGrid();
+          restoreScroll(scrollBefore);
           postVote(candidate).then(function () {
             setVoted(candidate);
             counts[candidate] += 1;
@@ -2150,10 +2173,12 @@
             hideError();
             renderVoteGrid();
             renderRanking();
+            restoreScroll(scrollBefore);
             return fetchVotes(false);
           }).catch(function () {
             voting = false;
             renderVoteGrid();
+            restoreScroll(scrollBefore);
             showError("投票の送信に失敗しました。通信環境を確認してもう一度お試しください。");
           });
         }
@@ -2162,8 +2187,10 @@
           var prev = getVoted();
           if (voting || !prev) return;
           if (candidate === prev) { changing = false; renderVoteGrid(); return; }
+          var scrollBefore = captureScroll();
           voting = true;
           renderVoteGrid();
+          restoreScroll(scrollBefore);
           var id = getVoteId();
           var becameFresh = false;
           var task;
@@ -2190,10 +2217,12 @@
             hideError();
             renderVoteGrid();
             renderRanking();
+            restoreScroll(scrollBefore);
             return fetchVotes(false);
           }).catch(function () {
             voting = false;
             renderVoteGrid();
+            restoreScroll(scrollBefore);
             showError("投票の変更に失敗しました。通信環境を確認してもう一度お試しください。");
           });
         }
@@ -3150,7 +3179,31 @@
           tierSearchInput.focus();
         });
 
+        /* ---- 表示中タブの管理 ----
+           今どのタブを見ているかは currentTab が持ち、切り替えは
+           showTab（タブやメニューを押したとき）でだけ行う。投票・更新・
+           コメント投稿などデータの再読み込みでは showTab を呼ばないので、
+           見ているタブが勝手に「みんなのランキング」へ戻ることはない。
+           あわせてタブを sessionStorage に覚えておき、ブラウザ自体の
+           再読み込み（更新）でも同じタブから再開できるようにする。 */
+        var SS_TAB = "oshi_ranking_active_tab";
+        var TAB_NAMES = ["all", "mine", "tier", "howto", "comments"];
+        var currentTab = "all";
+        function saveActiveTab() {
+          try { sessionStorage.setItem(SS_TAB, currentTab); } catch (e) { /* ignore */ }
+        }
+        function loadActiveTab() {
+          try {
+            var t = sessionStorage.getItem(SS_TAB);
+            if (TAB_NAMES.indexOf(t) !== -1) return t;
+          } catch (e) { /* ignore */ }
+          return "all";
+        }
+
         function showTab(which) {
+          if (TAB_NAMES.indexOf(which) === -1) which = "all";
+          currentTab = which;
+          saveActiveTab();
           var isAll = which === "all";
           var isMine = which === "mine";
           var isTier = which === "tier";
@@ -3422,7 +3475,9 @@
 
         function renderComments(rows) {
           /* Built with textContent only, so comment text is always shown
-             as plain text and never interpreted as HTML. */
+             as plain text and never interpreted as HTML. The list rebuild
+             keeps the reader's scroll position (see captureScroll). */
+          var scrollBefore = captureScroll();
           commentRowsCache = rows;
           commentList.innerHTML = "";
           rows.forEach(function (r, rowIndex) {
@@ -3547,6 +3602,7 @@
             commentList.appendChild(rowEl);
           });
           commentsEmptyBox.classList.toggle("hidden", rows.length !== 0);
+          restoreScroll(scrollBefore);
         }
 
         function fetchComments() {
@@ -3731,6 +3787,10 @@
         renderTierLists();
         saveTierLists();
         renderTierAll();
+        /* ブラウザの再読み込みで開き直したときは、前回見ていたタブに
+           戻る（初回アクセス時は「みんなのランキング」のまま）。 */
+        var initialTab = loadActiveTab();
+        if (initialTab !== "all") showTab(initialTab);
         fetchVotes(true);
       })();
     </script>
