@@ -360,6 +360,60 @@
         border-color: var(--accent);
         background: var(--surface-2);
       }
+      /* ---- 推しレベル装飾（投票カード全体用：枠色とグロー中心の控えめ版） ----
+         アバターと同じ段階（cardfx1〜7＝decorTier 1〜7）をカード全体の枠にも反映する。
+         カードが並んだときにうるさくならないよう、色とほのかな輝きだけに絞り、
+         王冠やキラキラのような小物は付けない。レベルは自分専用の指標なので、
+         この装飾も自分のブラウザでだけ見える。
+         cardfx1=Lv2〜 ピンク枠 / cardfx2=Lv4〜 ピンク枠＋ほのかな輝き /
+         cardfx3=Lv6〜 銀枠 / cardfx4=Lv8〜 金枠＋輝き /
+         cardfx5=Lv10〜 金枠＋強い輝き / cardfx6=Lv13〜 虹色グラデーション枠 /
+         cardfx7=Lv15 金＋虹の豪華な枠と背景のグラデーション。 */
+      .vote-card.cardfx1 { border-color: #ff7ba3; }
+      .vote-card.cardfx1:hover { border-color: #ff5c8a; }
+      .vote-card.cardfx2 {
+        border-color: #ff5c8a;
+        box-shadow: var(--shadow), 0 0 10px rgba(255, 92, 138, 0.20);
+      }
+      .vote-card.cardfx2:hover { border-color: #ff5c8a; }
+      .vote-card.cardfx3 {
+        border-color: #aeb9c4;
+        box-shadow: var(--shadow), 0 0 8px rgba(170, 185, 200, 0.28);
+      }
+      .vote-card.cardfx3:hover { border-color: #c3ccd4; }
+      .vote-card.cardfx4 {
+        border-color: #d9a514;
+        box-shadow: var(--shadow), 0 0 10px rgba(217, 165, 20, 0.24);
+      }
+      .vote-card.cardfx4:hover { border-color: #d9a514; }
+      .vote-card.cardfx5 {
+        border-color: #d9a514;
+        box-shadow: var(--shadow), 0 0 0 1px rgba(246, 221, 138, 0.65), 0 0 16px rgba(230, 180, 40, 0.38);
+      }
+      .vote-card.cardfx5:hover { border-color: #d9a514; }
+      .vote-card.cardfx6 {
+        border-color: transparent;
+        background:
+          linear-gradient(var(--surface), var(--surface)) padding-box,
+          linear-gradient(120deg, #ff5c8a, #ffb84d, #6fe07a, #4dc3ff, #b07fe8) border-box;
+        box-shadow: var(--shadow), 0 0 12px rgba(150, 110, 230, 0.22);
+      }
+      .vote-card.cardfx6:hover { border-color: transparent; }
+      .vote-card.cardfx7 {
+        border-color: transparent;
+        background:
+          linear-gradient(160deg, #fff6d8, #ffe3ec 55%, #e6dcff) padding-box,
+          linear-gradient(120deg, #d9a514, #ff5c8a, #b07fe8, #4dc3ff, #d9a514) border-box;
+        box-shadow: var(--shadow), 0 0 18px rgba(255, 170, 60, 0.34), 0 0 10px rgba(176, 127, 232, 0.24);
+      }
+      .vote-card.cardfx7:hover { border-color: transparent; }
+      @media (prefers-color-scheme: dark) {
+        .vote-card.cardfx7 {
+          background:
+            linear-gradient(160deg, #4a3a10, #43222f 55%, #2e2447) padding-box,
+            linear-gradient(120deg, #d9a514, #ff5c8a, #b07fe8, #4dc3ff, #d9a514) border-box;
+        }
+      }
       .avatar {
         flex: none;
         width: 46px;
@@ -1979,15 +2033,15 @@
               <p>自分がそのキャラに入れた累計票数に応じて、「推しレベル」が上がります。レベルはキャラごとに別々で、0票のときはLv.0、最高はLv.15です。</p>
               <p>キャラの詳細では、今のレベルと、次のレベルまであと何票かがプログレスバーで確認できます。1票以上入れたキャラには、投票カードにも小さなレベルバッジ（Lv.○）が表示されます。</p>
               <p>レベルは自分の票だけで決まる、自分専用の指標です。他の人のレベルは表示されません。</p>
-              <p>レベルが上がると、そのキャラの画像まわりの装飾も段階的に豪華になっていきます。キャラの詳細画面では枠・輝き・王冠・背景まで全部が付き、投票カードや自分のランキングの小さな画像には、枠の色と輝きだけが控えめに反映されます。装飾も自分専用で、自分のブラウザでだけ豪華に見えます。</p>
+              <p>レベルが上がると、そのキャラの画像まわりの装飾も段階的に豪華になっていきます。キャラの詳細画面では枠・輝き・王冠・背景まで全部が付き、投票カードや自分のランキングの小さな画像には、枠の色と輝きだけが控えめに反映されます。さらに投票カードでは、カード全体の枠にも同じ段階の装飾が反映されます（Lv.2〜でピンク枠、Lv.6〜で銀枠、Lv.8〜で金枠、Lv.13〜で虹色の枠、Lv.15では金＋虹の豪華な枠と背景のグラデーション）。カード側は枠色とほのかな輝きが中心で、並べても見やすい控えめな強さになっています。装飾も自分専用で、自分のブラウザでだけ豪華に見えます。</p>
               <ul class="decor-list">
-                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.2〜：画像の枠がピンク色になる</li>
-                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.4〜：キラキラエフェクトが付く</li>
-                <li><span class="decor-sw sw-silver" aria-hidden="true"></span>Lv.6〜：銀色の枠になる</li>
-                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.8〜：金色の枠になる</li>
-                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.10〜：王冠マークと強い輝きが付く</li>
-                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.13〜：虹色に光る枠になる</li>
-                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.15：専用の豪華な背景になる</li>
+                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.2〜：画像とカードの枠がピンク色になる</li>
+                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.4〜：キラキラエフェクトが付き、カードにほのかな輝きが付く</li>
+                <li><span class="decor-sw sw-silver" aria-hidden="true"></span>Lv.6〜：銀色の枠になる（画像とカード）</li>
+                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.8〜：金色の枠になる（画像とカード）</li>
+                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.10〜：王冠マークと強い輝きが付く（カードは金枠＋強い輝き）</li>
+                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.13〜：虹色に光る枠になる（画像とカード）</li>
+                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.15：専用の豪華な背景になる（カードも金＋虹の枠と背景のグラデーション）</li>
               </ul>
               <table class="level-table">
                 <thead>
@@ -3475,6 +3529,10 @@
               var mine = myCountFor(c);
               var card = document.createElement("div");
               card.className = "vote-card";
+              /* アバターと同じ推しレベル段階を、カード全体の枠にも反映する
+                 （cardfx1〜7：枠色とグロー中心の控えめな装飾）。 */
+              var ctier = decorTier(oshiLevelInfo(mine.all).level);
+              if (ctier > 0) card.classList.add("cardfx" + ctier);
               card.setAttribute("data-work", parts.work);
 
               var avatar = createAvatar(c);
