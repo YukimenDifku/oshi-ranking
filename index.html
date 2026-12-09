@@ -1322,6 +1322,26 @@
         box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
       }
       .admin-exit-btn:active { background: var(--accent); color: #fff; }
+      .admin-claim-btn {
+        min-height: 2.5rem;
+        padding: 6px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.92rem;
+        font-weight: 800;
+        box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
+      }
+      .admin-claim-btn:active { background: var(--accent-strong); }
+      .admin-claim-btn:disabled { opacity: 0.55; cursor: wait; box-shadow: none; }
+      .claim-status {
+        flex: 1 1 100%;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--accent-strong);
+        line-height: 1.6;
+      }
       @media (max-width: 640px) {
         .tabs {
           gap: 4px;
@@ -1809,6 +1829,7 @@
               <h3>投票のしかた</h3>
               <p>「みんなのランキング」タブで、推しキャラのカードの「投票」ボタンを押すと、その場で1票入ります。</p>
               <p>投票は1ブラウザにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
+              <p>自分の票数や推しレベルは、このブラウザに保存された記録をもとに表示されます。サイトが更新されても引き継がれますが、別のブラウザや端末では別々に数えられます。</p>
               <p>入れた票は取り消しや変更ができません。</p>
             </article>
             <article class="howto-card">
@@ -1896,6 +1917,8 @@
             <span class="admin-badge">管理モード中</span>
             <span class="admin-active-note">すべてのコメントに削除ボタンが表示されます。</span>
             <button type="button" class="admin-exit-btn" id="adminExitBtn">管理モードを終了</button>
+            <button type="button" class="admin-claim-btn" id="claimLegacyBtn">初期の票を自分の票にする</button>
+            <span class="claim-status hidden" id="claimLegacyStatus" role="status"></span>
           </div>
           <form class="comment-form" id="commentForm" novalidate>
             <div class="comment-field">
@@ -3101,15 +3124,138 @@
           });
         }
 
-        function getToken() {
+        /* ---- 投票者トークンの保存 ----
+           1日10票の上限も、自分の票数・推しレベルも、このトークンが
+           「同じブラウザからの投票」を結びつけることで成り立っている。
+           以前は localStorage の1か所にだけ保存していたため、アプリや
+           ブラウザの更新で保存領域が消えると新しいトークンになってしまい、
+           「今日もう投票したのに、また投票できる」「推しレベルが0に
+           戻る」ということが起きていた。
+           そこで localStorage・Cookie・IndexedDB の3か所に同じトークンを
+           保存し、起動時に残っている場所から復元して全部に書き戻す。
+           どれか1つでも残っていれば、これまでの自分の票とレベルが
+           そのまま引き継がれる。あわせてメモリ上にも保持するので、
+           保存が一切できない環境でも、ページを開いている間は
+           呼び出すたびに値が変わることはない。 */
+        var COOKIE_TOKEN = "oshi_ranking_voter_token";
+        var tokenCache = null;
+        var tokenResolvePromise = null;
+
+        function lsReadToken() {
+          try { return localStorage.getItem(LS_TOKEN) || null; } catch (e) { return null; }
+        }
+        function lsWriteToken(t) {
+          try { localStorage.setItem(LS_TOKEN, t); } catch (e) { /* 保存できない環境では無視 */ }
+        }
+        function cookieReadToken() {
           try {
-            var t = localStorage.getItem(LS_TOKEN);
-            if (!t) {
-              t = genUUID();
-              localStorage.setItem(LS_TOKEN, t);
+            var parts = document.cookie ? document.cookie.split(";") : [];
+            for (var i = 0; i < parts.length; i++) {
+              var p = parts[i].replace(/^\s+/, "");
+              if (p.indexOf(COOKIE_TOKEN + "=") === 0) {
+                var v = decodeURIComponent(p.substring(COOKIE_TOKEN.length + 1));
+                return v || null;
+              }
             }
-            return t;
-          } catch (e) { return genUUID(); }
+          } catch (e) { /* ignore */ }
+          return null;
+        }
+        function cookieWriteToken(t) {
+          try {
+            var exp = new Date();
+            exp.setTime(exp.getTime() + 400 * 24 * 60 * 60 * 1000);
+            document.cookie = COOKIE_TOKEN + "=" + encodeURIComponent(t) +
+              "; expires=" + exp.toUTCString() + "; path=/; SameSite=Lax";
+          } catch (e) { /* ignore */ }
+        }
+        function idbOpen() {
+          return new Promise(function (resolve) {
+            if (!window.indexedDB) { resolve(null); return; }
+            var req = null;
+            try { req = indexedDB.open("oshi_ranking_db", 1); } catch (e) { resolve(null); return; }
+            req.onupgradeneeded = function () {
+              try { req.result.createObjectStore("kv"); } catch (e) { /* ignore */ }
+            };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { resolve(null); };
+            req.onblocked = function () { resolve(null); };
+          });
+        }
+        function idbReadToken() {
+          return idbOpen().then(function (db) {
+            if (!db) return null;
+            return new Promise(function (resolve) {
+              var done = false;
+              function finish(v) {
+                if (done) return;
+                done = true;
+                try { db.close(); } catch (e) { /* ignore */ }
+                resolve(v);
+              }
+              try {
+                var rq = db.transaction("kv", "readonly").objectStore("kv").get("voter_token");
+                rq.onsuccess = function () { finish(rq.result ? String(rq.result) : null); };
+                rq.onerror = function () { finish(null); };
+              } catch (e) { finish(null); }
+            });
+          });
+        }
+        function idbWriteToken(t) {
+          idbOpen().then(function (db) {
+            if (!db) return;
+            try {
+              var tx = db.transaction("kv", "readwrite");
+              tx.objectStore("kv").put(t, "voter_token");
+              tx.oncomplete = function () { try { db.close(); } catch (e) { /* ignore */ } };
+              tx.onerror = function () { try { db.close(); } catch (e) { /* ignore */ } };
+            } catch (e) {
+              try { db.close(); } catch (e2) { /* ignore */ }
+            }
+          });
+        }
+        /* 確定したトークンをメモリと全保存先に書き戻す（自己修復）。 */
+        function storeTokenEverywhere(t) {
+          tokenCache = t;
+          lsWriteToken(t);
+          cookieWriteToken(t);
+          idbWriteToken(t);
+        }
+        function getToken() {
+          if (tokenCache) return tokenCache;
+          var t = lsReadToken() || cookieReadToken();
+          if (t) { storeTokenEverywhere(t); return t; }
+          /* まだ復元が終わっていない／保存が一切できない環境では、
+             このページを開いている間だけ使う仮トークンを返す。
+             呼び出すたびに新しい値にならないようメモリに保持し、
+             起動時の resolveToken() が確定トークンに差し替える。 */
+          tokenCache = genUUID();
+          return tokenCache;
+        }
+        /* 起動時に一度だけ呼ぶ。保存先のどれかに残っているトークンを
+           復元し、無ければ新しいトークンを作って全部に保存する。
+           IndexedDB の読み込みが遅い環境でもページが止まらないよう、
+           1.5秒で見切って先へ進む。 */
+        function resolveToken() {
+          if (tokenResolvePromise) return tokenResolvePromise;
+          var t = lsReadToken() || cookieReadToken();
+          if (t) {
+            storeTokenEverywhere(t);
+            tokenResolvePromise = Promise.resolve(t);
+            return tokenResolvePromise;
+          }
+          tokenResolvePromise = Promise.race([
+            idbReadToken(),
+            new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 1500); })
+          ]).then(function (fromIdb) {
+            var finalToken = fromIdb || tokenCache || genUUID();
+            storeTokenEverywhere(finalToken);
+            return finalToken;
+          }).catch(function () {
+            var finalToken = tokenCache || genUUID();
+            storeTokenEverywhere(finalToken);
+            return finalToken;
+          });
+          return tokenResolvePromise;
         }
 
         function sbHeaders(withJson) {
@@ -5036,6 +5182,48 @@
         });
         updateAdminUI();
 
+        /* 初期票の付け替え（管理モード専用）：
+           トークン導入前に記録された票（誰のものか分からない初期の2票）を、
+           いま開いているブラウザの投票者トークンに付け替える。
+           DB側の claim_legacy_votes が合言葉を確認し、付け替えた票数を返す。 */
+        var claimLegacyBtn = document.getElementById("claimLegacyBtn");
+        var claimLegacyStatus = document.getElementById("claimLegacyStatus");
+        var claimLegacyBusy = false;
+        function showClaimStatus(msg) {
+          claimLegacyStatus.textContent = msg;
+          claimLegacyStatus.classList.remove("hidden");
+        }
+        claimLegacyBtn.addEventListener("click", function () {
+          if (claimLegacyBusy) return;
+          claimLegacyBusy = true;
+          claimLegacyBtn.disabled = true;
+          fetch(SUPABASE_URL + "/rest/v1/rpc/claim_legacy_votes", {
+            method: "POST",
+            headers: sbHeaders(true),
+            body: JSON.stringify({ admin_pass: getAdminPass(), new_token: getToken() })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
+          }).then(function (result) {
+            claimLegacyBusy = false;
+            claimLegacyBtn.disabled = false;
+            var n = (typeof result === "number") ? result : parseInt(result, 10);
+            if (!isNaN(n) && n > 0) {
+              showClaimStatus(n + "票をあなたの票にしました");
+              /* 自分の票・推しレベル表示を最新に読み直す。 */
+              fetchVotes(false);
+            } else if (n === 0) {
+              showClaimStatus("付け替えできる票がありませんでした");
+            } else {
+              showClaimStatus("付け替えできませんでした。合言葉が違う可能性があります。");
+            }
+          }).catch(function () {
+            claimLegacyBusy = false;
+            claimLegacyBtn.disabled = false;
+            showClaimStatus("付け替えに失敗しました。通信環境を確認してもう一度お試しください。");
+          });
+        });
+
         function commentHeaders(withJson) {
           var h = {
             "apikey": ANON_KEY,
@@ -5562,11 +5750,16 @@
         renderTierLists();
         saveTierLists();
         renderTierAll();
-        /* ブラウザの再読み込みで開き直したときは、前回見ていたタブに
-           戻る（初回アクセス時は「みんなのランキング」のまま）。 */
-        var initialTab = loadActiveTab();
-        if (initialTab !== "all") showTab(initialTab);
-        fetchVotes(true);
+        /* まず投票者トークンを復元してから読み込む。復元前に読み込むと、
+           保存の一部が消えた環境で「自分の票」が見つからず、今日の分を
+           まだ投票していない扱いになってしまう。 */
+        resolveToken().then(function () {
+          /* ブラウザの再読み込みで開き直したときは、前回見ていたタブに
+             戻る（初回アクセス時は「みんなのランキング」のまま）。 */
+          var initialTab = loadActiveTab();
+          if (initialTab !== "all") showTab(initialTab);
+          fetchVotes(true);
+        });
       })();
     </script>
     <script data-goatcounter="https://yukimendifku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
