@@ -385,6 +385,18 @@
         border-radius: 50%;
         display: block;
       }
+      /* ---- 推しレベル装飾（小さいアバター用：枠の色と輝きだけ控えめに） ----
+         lvfx1=Lv2〜 ピンク枠 / lvfx2=Lv4〜 ピンク枠＋強めの輝き /
+         lvfx3=Lv6〜 銀枠 / lvfx4=Lv8〜 金枠 / lvfx5=Lv10〜 金枠＋強い輝き /
+         lvfx6=Lv13〜 虹色系の枠 / lvfx7=Lv15 虹色系の枠＋強い輝き。
+         レベルは自分専用の指標なので、この装飾も自分のブラウザでだけ見える。 */
+      .avatar.lvfx1 { box-shadow: 0 0 0 3px #ff5c8a, 0 0 8px rgba(255, 92, 138, 0.45); }
+      .avatar.lvfx2 { box-shadow: 0 0 0 3px #ff5c8a, 0 0 13px rgba(255, 92, 138, 0.7); }
+      .avatar.lvfx3 { box-shadow: 0 0 0 3px #aeb9c4, 0 0 0 5px #e8edf1, 0 0 10px rgba(190, 200, 212, 0.7); }
+      .avatar.lvfx4 { box-shadow: 0 0 0 3px #d9a514, 0 0 0 5px #f6dd8a, 0 0 10px rgba(217, 165, 20, 0.55); }
+      .avatar.lvfx5 { box-shadow: 0 0 0 3px #d9a514, 0 0 0 5px #f6dd8a, 0 0 17px rgba(230, 180, 40, 0.9); }
+      .avatar.lvfx6 { box-shadow: 0 0 0 3px #b07fe8, 0 0 0 5px #7fd4f2, 0 0 15px rgba(150, 110, 230, 0.8); }
+      .avatar.lvfx7 { box-shadow: 0 0 0 3px #b07fe8, 0 0 0 5px #ffd94d, 0 0 20px rgba(255, 160, 60, 0.95); }
       .vote-card .meta { min-width: 0; flex: 1; }
       .vote-card .card-main {
         flex: 1;
@@ -1527,6 +1539,104 @@
         font-size: 2.2rem;
         margin: 0 auto;
       }
+      /* ---- 推しレベル装飾（詳細ビュー用：枠・輝き・王冠・背景まで全部） ---- */
+      .detail-avatar-stage {
+        position: relative;
+        text-align: center;
+      }
+      .fx-ringwrap {
+        position: relative;
+        display: inline-block;
+        line-height: 0;
+      }
+      /* Lv13〜：虹色に光る枠（円形グラデーションをゆっくり回す軽いアニメーション） */
+      .fx-ring {
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        background: conic-gradient(#ff5c8a, #ffb84d, #ffe94d, #6fe07a, #4dc3ff, #b07fe8, #ff5c8a);
+        display: none;
+        pointer-events: none;
+      }
+      .detail-avatar-stage.lvfx6 .fx-ring,
+      .detail-avatar-stage.lvfx7 .fx-ring {
+        display: block;
+        animation: fx-spin 5s linear infinite;
+      }
+      .detail-avatar-stage.lvfx6 .avatar,
+      .detail-avatar-stage.lvfx7 .avatar {
+        box-shadow: 0 0 22px rgba(160, 110, 230, 0.75);
+      }
+      @keyframes fx-spin { to { transform: rotate(360deg); } }
+      /* Lv4〜：キラキラエフェクト（小さな星が明滅する） */
+      .fx-spark {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z' fill='%23f2b824'/%3E%3C/svg%3E") center / contain no-repeat;
+        opacity: 0.85;
+        pointer-events: none;
+        animation: fx-twinkle 1.8s ease-in-out infinite alternate;
+      }
+      .fx-spark.s1 { top: -6px; right: -12px; }
+      .fx-spark.s2 { bottom: 0; left: -14px; width: 13px; height: 13px; animation-delay: 0.7s; }
+      .fx-spark.s3 { top: 40%; left: -18px; width: 11px; height: 11px; animation-delay: 1.2s; }
+      @keyframes fx-twinkle {
+        from { opacity: 0.15; transform: scale(0.6) rotate(0deg); }
+        to { opacity: 1; transform: scale(1.15) rotate(20deg); }
+      }
+      /* Lv10〜：王冠マーク（ふわりと浮く） */
+      .fx-crown {
+        position: absolute;
+        top: -22px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        line-height: 0;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 4px rgba(185, 127, 6, 0.45));
+        animation: fx-float 2.2s ease-in-out infinite alternate;
+      }
+      .fx-crown svg { display: block; width: 100%; height: auto; }
+      @keyframes fx-float {
+        from { transform: translateX(-50%) translateY(0); }
+        to { transform: translateX(-50%) translateY(-3px); }
+      }
+      /* Lv15：専用の豪華な背景（金の光と放射状のきらめき） */
+      .detail-avatar-stage.lvfx7 {
+        margin: 6px -4px 0;
+        padding: 34px 12px 18px;
+        border-radius: 20px;
+        border: 1.5px solid #e9c44a;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 36%, rgba(255, 226, 122, 0.55), rgba(255, 226, 122, 0) 62%),
+          linear-gradient(160deg, #fff6d8, #ffe3ec 55%, #e6dcff);
+      }
+      .detail-avatar-stage.lvfx7::before {
+        content: "";
+        position: absolute;
+        inset: -45%;
+        background: repeating-conic-gradient(rgba(255, 205, 60, 0.16) 0deg 10deg, transparent 10deg 26deg);
+        animation: fx-spin 26s linear infinite;
+        pointer-events: none;
+      }
+      .detail-avatar-stage.lvfx7 .fx-ringwrap { z-index: 1; }
+      @media (prefers-color-scheme: dark) {
+        .detail-avatar-stage.lvfx7 {
+          border-color: #a8842a;
+          background:
+            radial-gradient(circle at 50% 36%, rgba(240, 201, 78, 0.35), rgba(240, 201, 78, 0) 62%),
+            linear-gradient(160deg, #4a3a10, #43222f 55%, #2e2447);
+        }
+        .detail-avatar-stage.lvfx7::before {
+          background: repeating-conic-gradient(rgba(240, 201, 78, 0.13) 0deg 10deg, transparent 10deg 26deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fx-ring, .fx-spark, .fx-crown,
+        .detail-avatar-stage.lvfx7::before { animation: none !important; }
+      }
       .detail-name {
         font-size: 1.45rem;
         font-weight: 800;
@@ -1623,6 +1733,33 @@
         font-weight: 800;
         color: var(--text-sub);
       }
+      .decor-list {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 0.97rem;
+      }
+      .decor-list li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        line-height: 1.6;
+      }
+      .decor-sw {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 0 5px;
+        border-radius: 50%;
+        background: var(--surface-2);
+      }
+      .decor-sw.sw-pink { box-shadow: 0 0 0 3px #ff5c8a, 0 0 8px rgba(255, 92, 138, 0.45); }
+      .decor-sw.sw-silver { box-shadow: 0 0 0 3px #aeb9c4, 0 0 0 5px #e8edf1; }
+      .decor-sw.sw-gold { box-shadow: 0 0 0 3px #d9a514, 0 0 0 5px #f6dd8a; }
+      .decor-sw.sw-rainbow { box-shadow: 0 0 0 3px #b07fe8, 0 0 0 5px #7fd4f2, 0 0 8px rgba(150, 110, 230, 0.7); }
       .detail-chart-wrap { margin-top: 20px; text-align: left; }
       .detail-chart-title {
         font-size: 0.9rem;
@@ -1842,6 +1979,16 @@
               <p>自分がそのキャラに入れた累計票数に応じて、「推しレベル」が上がります。レベルはキャラごとに別々で、0票のときはLv.0、最高はLv.15です。</p>
               <p>キャラの詳細では、今のレベルと、次のレベルまであと何票かがプログレスバーで確認できます。1票以上入れたキャラには、投票カードにも小さなレベルバッジ（Lv.○）が表示されます。</p>
               <p>レベルは自分の票だけで決まる、自分専用の指標です。他の人のレベルは表示されません。</p>
+              <p>レベルが上がると、そのキャラの画像まわりの装飾も段階的に豪華になっていきます。キャラの詳細画面では枠・輝き・王冠・背景まで全部が付き、投票カードや自分のランキングの小さな画像には、枠の色と輝きだけが控えめに反映されます。装飾も自分専用で、自分のブラウザでだけ豪華に見えます。</p>
+              <ul class="decor-list">
+                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.2〜：画像の枠がピンク色になる</li>
+                <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.4〜：キラキラエフェクトが付く</li>
+                <li><span class="decor-sw sw-silver" aria-hidden="true"></span>Lv.6〜：銀色の枠になる</li>
+                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.8〜：金色の枠になる</li>
+                <li><span class="decor-sw sw-gold" aria-hidden="true"></span>Lv.10〜：王冠マークと強い輝きが付く</li>
+                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.13〜：虹色に光る枠になる</li>
+                <li><span class="decor-sw sw-rainbow" aria-hidden="true"></span>Lv.15：専用の豪華な背景になる</li>
+              </ul>
               <table class="level-table">
                 <thead>
                   <tr><th scope="col">レベル</th><th scope="col">必要な累計票数</th></tr>
@@ -2876,6 +3023,10 @@
           var parts = splitName(candidate);
           var avatar = document.createElement("span");
           avatar.className = "avatar";
+          /* 自分の推しレベルに応じた装飾クラス（枠の色と輝き）。
+             詳細ビューではこのクラスに加えて専用の演出が付く。 */
+          var dtier = decorTier(oshiLevelInfo(myCountFor(candidate).all).level);
+          if (dtier > 0) avatar.classList.add("lvfx" + dtier);
           avatar.style.background = AVATAR_COLORS[CANDIDATES.indexOf(candidate) % AVATAR_COLORS.length];
           avatar.textContent = parts.name.charAt(0);
           avatar.setAttribute("aria-hidden", "true");
@@ -3108,6 +3259,21 @@
             remain: isMax ? 0 : nextAt - all,
             pct: pct
           };
+        }
+        /* 推しレベルの装飾段階（0〜7）。レベルが上がるほど画像まわりが豪華になる。
+           0: Lv0〜1 通常 / 1: Lv2〜 ピンク枠 / 2: Lv4〜 ＋キラキラ /
+           3: Lv6〜 銀枠 / 4: Lv8〜 金枠 / 5: Lv10〜 ＋王冠と強い輝き /
+           6: Lv13〜 虹色の枠 / 7: Lv15 ＋専用の豪華な背景。
+           装飾は自分のレベル基準なので、自分のブラウザでだけ豪華に見える。 */
+        function decorTier(level) {
+          if (level >= 15) return 7;
+          if (level >= 13) return 6;
+          if (level >= 10) return 5;
+          if (level >= 8) return 4;
+          if (level >= 6) return 3;
+          if (level >= 4) return 2;
+          if (level >= 2) return 1;
+          return 0;
         }
         /* そのキャラがその日に全体でもらった票数 */
         function dailyFor(candidate, key) {
@@ -3736,7 +3902,36 @@
 
           var avatar = createAvatar(candidate);
           avatar.classList.add("avatar-lg");
-          detailContent.appendChild(avatar);
+          /* 詳細ビューでは推しレベルの装飾を全部のせる：
+             ステージに段階クラスを付け、虹色リング・キラキラ・王冠・
+             Lv15専用背景（CSS側）をアバターのまわりに配置する。 */
+          var dtier = decorTier(oshiLevelInfo(myCountFor(candidate).all).level);
+          var stage = document.createElement("div");
+          stage.className = "detail-avatar-stage" + (dtier > 0 ? " lvfx" + dtier : "");
+          var ringwrap = document.createElement("span");
+          ringwrap.className = "fx-ringwrap";
+          var ring = document.createElement("span");
+          ring.className = "fx-ring";
+          ring.setAttribute("aria-hidden", "true");
+          ringwrap.appendChild(ring);
+          if (dtier >= 5) {
+            var crown = document.createElement("span");
+            crown.className = "fx-crown";
+            crown.setAttribute("aria-hidden", "true");
+            crown.innerHTML = '<svg viewBox="0 0 48 32" aria-hidden="true" focusable="false"><defs><linearGradient id="fxCrownGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e0a40f"/></linearGradient></defs><path d="M4 26 L2 8 L14 16 L24 4 L34 16 L46 8 L44 26 Z" fill="url(#fxCrownGrad)" stroke="#b97f06" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="26" width="40" height="4" rx="2" fill="#e0a40f"/><circle cx="24" cy="19" r="2.6" fill="#ff5c8a"/><circle cx="10" cy="21" r="2" fill="#4dc3ff"/><circle cx="38" cy="21" r="2" fill="#4dc3ff"/></svg>';
+            ringwrap.appendChild(crown);
+          }
+          ringwrap.appendChild(avatar);
+          if (dtier >= 2) {
+            ["s1", "s2", "s3"].forEach(function (pos) {
+              var spark = document.createElement("span");
+              spark.className = "fx-spark " + pos;
+              spark.setAttribute("aria-hidden", "true");
+              ringwrap.appendChild(spark);
+            });
+          }
+          stage.appendChild(ringwrap);
+          detailContent.appendChild(stage);
 
           var nameEl = document.createElement("h3");
           nameEl.className = "detail-name";
