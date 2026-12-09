@@ -418,6 +418,19 @@
         line-height: 1.5;
         margin-top: 3px;
       }
+      .lv-badge {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 800;
+        line-height: 1.7;
+        vertical-align: 1px;
+        white-space: nowrap;
+      }
       .vote-card .vote-btn {
         flex: none;
         border: 1px solid var(--accent);
@@ -1536,6 +1549,60 @@
         margin: 0 1px;
       }
       .detail-stat .ds-sub { font-size: 0.92rem; color: var(--text-sub); }
+      .level-progress {
+        margin-top: 8px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        overflow: hidden;
+      }
+      .level-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+        transition: width 0.3s ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .level-progress-fill { transition: none; }
+      }
+      .level-next {
+        display: block;
+        margin-top: 6px;
+        font-size: 0.92rem;
+        color: var(--text-sub);
+        line-height: 1.6;
+      }
+      .level-max {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.7;
+        vertical-align: 2px;
+        white-space: nowrap;
+      }
+      .level-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .level-table th, .level-table td {
+        border: 1px solid var(--border);
+        padding: 6px 10px;
+        text-align: center;
+        line-height: 1.6;
+      }
+      .level-table th {
+        background: var(--surface-2);
+        font-weight: 800;
+        color: var(--text-sub);
+      }
       .detail-chart-wrap { margin-top: 20px; text-align: left; }
       .detail-chart-title {
         font-size: 0.9rem;
@@ -1747,7 +1814,35 @@
             <article class="howto-card">
               <h3>キャラの詳細</h3>
               <p>投票カードやランキングでキャラ名をタップすると、そのキャラの詳細が見られます。</p>
-              <p>詳細では、累計の票数、今日と昨日もらった票数とその前日比、これまでの日ごとの獲得票のグラフ、そして自分がそのキャラに入れた票数（累計と今日の分）が確認できます。詳細画面からそのまま投票もできます。</p>
+              <p>詳細では、累計の票数、今日と昨日もらった票数とその前日比、これまでの日ごとの獲得票のグラフ、そして自分がそのキャラに入れた票数（累計と今日の分）と推しレベルが確認できます。詳細画面からそのまま投票もできます。</p>
+            </article>
+            <article class="howto-card">
+              <h3>推しレベル</h3>
+              <p>自分がそのキャラに入れた累計票数に応じて、「推しレベル」が上がります。レベルはキャラごとに別々で、0票のときはLv.0、最高はLv.15です。</p>
+              <p>キャラの詳細では、今のレベルと、次のレベルまであと何票かがプログレスバーで確認できます。1票以上入れたキャラには、投票カードにも小さなレベルバッジ（Lv.○）が表示されます。</p>
+              <p>レベルは自分の票だけで決まる、自分専用の指標です。他の人のレベルは表示されません。</p>
+              <table class="level-table">
+                <thead>
+                  <tr><th scope="col">レベル</th><th scope="col">必要な累計票数</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Lv.1</td><td>1票</td></tr>
+                  <tr><td>Lv.2</td><td>10票</td></tr>
+                  <tr><td>Lv.3</td><td>25票</td></tr>
+                  <tr><td>Lv.4</td><td>50票</td></tr>
+                  <tr><td>Lv.5</td><td>85票</td></tr>
+                  <tr><td>Lv.6</td><td>130票</td></tr>
+                  <tr><td>Lv.7</td><td>190票</td></tr>
+                  <tr><td>Lv.8</td><td>270票</td></tr>
+                  <tr><td>Lv.9</td><td>370票</td></tr>
+                  <tr><td>Lv.10</td><td>500票</td></tr>
+                  <tr><td>Lv.11</td><td>660票</td></tr>
+                  <tr><td>Lv.12</td><td>850票</td></tr>
+                  <tr><td>Lv.13</td><td>1,080票</td></tr>
+                  <tr><td>Lv.14</td><td>1,350票</td></tr>
+                  <tr><td>Lv.15</td><td>1,700票</td></tr>
+                </tbody>
+              </table>
             </article>
             <article class="howto-card">
               <h3>検索のしかた</h3>
@@ -2969,6 +3064,28 @@
           });
           return { all: all, today: today };
         }
+        /* 推しレベル：自分がそのキャラに入れた累計票数で決まる。
+           LEVEL_THRESHOLDS[i] は Lv.(i+1) に必要な累計票数。0票は Lv.0、
+           1700票以上で最大の Lv.15。他人の票は一切含めない（自分専用の指標）。 */
+        var LEVEL_THRESHOLDS = [1, 10, 25, 50, 85, 130, 190, 270, 370, 500, 660, 850, 1080, 1350, 1700];
+        function oshiLevelInfo(all) {
+          var lv = 0;
+          for (var i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+            if (all >= LEVEL_THRESHOLDS[i]) lv = i + 1;
+          }
+          var isMax = lv >= LEVEL_THRESHOLDS.length;
+          var prevAt = lv === 0 ? 0 : LEVEL_THRESHOLDS[lv - 1];
+          var nextAt = isMax ? null : LEVEL_THRESHOLDS[lv];
+          var pct = isMax ? 100 : Math.round(((all - prevAt) / (nextAt - prevAt)) * 100);
+          return {
+            level: lv,
+            isMax: isMax,
+            prevAt: prevAt,
+            nextAt: nextAt,
+            remain: isMax ? 0 : nextAt - all,
+            pct: pct
+          };
+        }
         /* そのキャラがその日に全体でもらった票数 */
         function dailyFor(candidate, key) {
           var m = dailyCounts[candidate];
@@ -3067,7 +3184,11 @@
               if (mine.all > 0) {
                 var my = document.createElement("span");
                 my.className = "cmy";
-                my.textContent = "あなたの票：" + mine.all + "票（今日" + mine.today + "票）";
+                my.appendChild(document.createTextNode("あなたの票：" + mine.all + "票（今日" + mine.today + "票）"));
+                var lvBadge = document.createElement("span");
+                lvBadge.className = "lv-badge";
+                lvBadge.textContent = "Lv." + oshiLevelInfo(mine.all).level;
+                my.appendChild(lvBadge);
                 main.appendChild(my);
               }
               (function (cand) {
@@ -3529,6 +3650,40 @@
             sub.textContent = "（今日 " + mine.today + "票）";
             line.appendChild(sub);
             box.appendChild(line);
+          }));
+
+          stats.appendChild(makeDetailStat("あなたの推しレベル", function (box) {
+            var info = oshiLevelInfo(mine.all);
+            var line = document.createElement("span");
+            line.appendChild(document.createTextNode("Lv."));
+            var strong = document.createElement("strong");
+            strong.textContent = info.level;
+            line.appendChild(strong);
+            if (info.isMax) {
+              var maxBadge = document.createElement("span");
+              maxBadge.className = "level-max";
+              maxBadge.textContent = "MAX";
+              line.appendChild(maxBadge);
+            }
+            box.appendChild(line);
+            var track = document.createElement("div");
+            track.className = "level-progress";
+            track.setAttribute("role", "progressbar");
+            track.setAttribute("aria-label", "次のレベルまでの進み具合");
+            track.setAttribute("aria-valuemin", "0");
+            track.setAttribute("aria-valuemax", "100");
+            track.setAttribute("aria-valuenow", String(info.pct));
+            var fill = document.createElement("div");
+            fill.className = "level-progress-fill";
+            fill.style.width = info.pct + "%";
+            track.appendChild(fill);
+            box.appendChild(track);
+            var next = document.createElement("span");
+            next.className = "level-next";
+            next.textContent = info.isMax
+              ? "最高レベルに到達しました！（累計 " + info.prevAt.toLocaleString("ja-JP") + "票以上）"
+              : "次のレベル（Lv." + (info.level + 1) + "）まであと " + info.remain.toLocaleString("ja-JP") + "票（累計 " + info.nextAt.toLocaleString("ja-JP") + "票で到達）";
+            box.appendChild(next);
           }));
 
           detailContent.appendChild(stats);
