@@ -1823,11 +1823,16 @@
         line-height: 1.6;
       }
       .detail-chart { width: 100%; height: auto; display: block; }
-      .chart-bar { fill: var(--accent); opacity: 0.45; }
-      .chart-bar.is-today { opacity: 1; }
+      .chart-area { fill: var(--accent); opacity: 0.12; }
+      .chart-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .chart-dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+      .chart-dot.is-today { fill: var(--accent); stroke: var(--accent-strong); }
+      .chart-hit { fill: transparent; stroke: none; }
       .chart-value { fill: var(--text-sub); font-size: 9px; font-weight: 700; }
+      .chart-value.is-today { fill: var(--accent-strong); }
       .chart-date { fill: var(--text-sub); font-size: 9px; }
       .chart-base { stroke: var(--border); stroke-width: 1; }
+      .chart-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.55; }
       .detail-vote-btn {
         width: 100%;
         margin-top: 22px;
@@ -3866,7 +3871,9 @@
         }
 
         /* サイト開始日（2026-12-07）から今日までの日別獲得票グラフ。
-           票が無い日は0として、毎日1本ずつ棒を立てる。 */
+           票が無い日は0として、各日を点で結ぶ折れ線で描く。
+           点の上にその日の票数を表示し、点にはタイトル（ホバー／タップで
+           日付と票数が分かる）も付ける。 */
         function buildDailyChart(candidate) {
           var sp = SITE_START.split("-");
           var start = new Date(+sp[0], +sp[1] - 1, +sp[2]);
@@ -3885,65 +3892,115 @@
 
           var W = 320;
           var H = 118;
-          var padTop = 16;
+          var padTop = 18;
           var padBottom = 18;
+          var padLeft = 14;
+          var padRight = 14;
           var chartH = H - padTop - padBottom;
-          var slot = W / days.length;
-          var barW = Math.max(2, Math.min(26, slot * 0.62));
+          var chartW = W - padLeft - padRight;
+          var baseY = padTop + chartH;
           var svgNS = "http://www.w3.org/2000/svg";
           var svg = document.createElementNS(svgNS, "svg");
           svg.setAttribute("viewBox", "0 0 " + W + " " + H);
           svg.setAttribute("class", "detail-chart");
           svg.setAttribute("role", "img");
-          svg.setAttribute("aria-label", "2026年12月7日から今日までの日ごとの獲得票グラフ（累計" + counts[candidate] + "票）");
+          svg.setAttribute("aria-label", "2026年12月7日から今日までの日ごとの獲得票の折れ線グラフ（累計" + counts[candidate] + "票）");
 
-          days.forEach(function (k, i) {
-            var v = vals[i];
-            var h = Math.round((v / max) * chartH);
-            var x = i * slot + (slot - barW) / 2;
-            var y = padTop + (chartH - h);
-            var rect = document.createElementNS(svgNS, "rect");
-            rect.setAttribute("x", x.toFixed(1));
-            rect.setAttribute("y", y);
-            rect.setAttribute("width", barW.toFixed(1));
-            rect.setAttribute("height", Math.max(h, v > 0 ? 2 : 0));
-            rect.setAttribute("rx", "2");
-            rect.setAttribute("class", "chart-bar" + (i === days.length - 1 ? " is-today" : ""));
-            var title = document.createElementNS(svgNS, "title");
-            title.textContent = k + "：" + v + "票";
-            rect.appendChild(title);
-            svg.appendChild(rect);
-            if (days.length <= 31) {
-              var t = document.createElementNS(svgNS, "text");
-              t.setAttribute("x", (i * slot + slot / 2).toFixed(1));
-              t.setAttribute("y", y - 4);
-              t.setAttribute("class", "chart-value");
-              t.setAttribute("text-anchor", "middle");
-              t.textContent = v;
-              svg.appendChild(t);
-            }
+          function pointX(i) {
+            if (days.length <= 1) return padLeft + chartW / 2;
+            return padLeft + (chartW * i) / (days.length - 1);
+          }
+          function pointY(v) {
+            return padTop + (chartH - (v / max) * chartH);
+          }
+          var points = days.map(function (k, i) {
+            return { x: pointX(i), y: pointY(vals[i]), v: vals[i], k: k };
           });
 
+          /* うっすらした横の目安線（最大値のライン） */
+          if (max > 1) {
+            var grid = document.createElementNS(svgNS, "line");
+            grid.setAttribute("x1", String(padLeft));
+            grid.setAttribute("x2", String(W - padRight));
+            grid.setAttribute("y1", String(padTop));
+            grid.setAttribute("y2", String(padTop));
+            grid.setAttribute("class", "chart-grid");
+            svg.appendChild(grid);
+          }
+
+          /* 折れ線の下の淡い面 */
+          if (points.length > 1) {
+            var area = document.createElementNS(svgNS, "path");
+            var ad = "M " + points[0].x.toFixed(1) + " " + baseY;
+            points.forEach(function (p) { ad += " L " + p.x.toFixed(1) + " " + p.y.toFixed(1); });
+            ad += " L " + points[points.length - 1].x.toFixed(1) + " " + baseY + " Z";
+            area.setAttribute("d", ad);
+            area.setAttribute("class", "chart-area");
+            svg.appendChild(area);
+          }
+
+          /* 折れ線本体 */
+          if (points.length > 1) {
+            var line = document.createElementNS(svgNS, "polyline");
+            line.setAttribute("points", points.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "));
+            line.setAttribute("class", "chart-line");
+            svg.appendChild(line);
+          }
+
+          /* ベースライン */
           var base = document.createElementNS(svgNS, "line");
           base.setAttribute("x1", "0");
           base.setAttribute("x2", String(W));
-          base.setAttribute("y1", String(padTop + chartH));
-          base.setAttribute("y2", String(padTop + chartH));
+          base.setAttribute("y1", String(baseY));
+          base.setAttribute("y2", String(baseY));
           base.setAttribute("class", "chart-base");
           svg.appendChild(base);
+
+          /* 各日の点＋数値ラベル＋ホバー／タップ用タイトル */
+          points.forEach(function (p, i) {
+            var isToday = i === days.length - 1;
+            if (days.length <= 31) {
+              var t = document.createElementNS(svgNS, "text");
+              t.setAttribute("x", p.x.toFixed(1));
+              t.setAttribute("y", (p.y - 9).toFixed(1));
+              t.setAttribute("class", "chart-value" + (isToday ? " is-today" : ""));
+              t.setAttribute("text-anchor", "middle");
+              t.textContent = p.v;
+              svg.appendChild(t);
+            }
+            var hit = document.createElementNS(svgNS, "circle");
+            hit.setAttribute("cx", p.x.toFixed(1));
+            hit.setAttribute("cy", p.y.toFixed(1));
+            hit.setAttribute("r", "13");
+            hit.setAttribute("class", "chart-hit");
+            var hitTitle = document.createElementNS(svgNS, "title");
+            hitTitle.textContent = p.k + "：" + p.v + "票";
+            hit.appendChild(hitTitle);
+            svg.appendChild(hit);
+            var dot = document.createElementNS(svgNS, "circle");
+            dot.setAttribute("cx", p.x.toFixed(1));
+            dot.setAttribute("cy", p.y.toFixed(1));
+            dot.setAttribute("r", isToday ? "4.5" : "3.5");
+            dot.setAttribute("class", "chart-dot" + (isToday ? " is-today" : ""));
+            var title = document.createElementNS(svgNS, "title");
+            title.textContent = p.k + "：" + p.v + "票";
+            dot.appendChild(title);
+            svg.appendChild(dot);
+          });
 
           function dateLabel(key) {
             var p = key.split("-");
             return (+p[1]) + "/" + (+p[2]);
           }
           var first = document.createElementNS(svgNS, "text");
-          first.setAttribute("x", "0");
+          first.setAttribute("x", String(padLeft));
           first.setAttribute("y", String(H - 4));
           first.setAttribute("class", "chart-date");
+          first.setAttribute("text-anchor", "middle");
           first.textContent = dateLabel(days[0]);
           svg.appendChild(first);
           var last = document.createElementNS(svgNS, "text");
-          last.setAttribute("x", String(W));
+          last.setAttribute("x", String(W - padRight));
           last.setAttribute("y", String(H - 4));
           last.setAttribute("class", "chart-date");
           last.setAttribute("text-anchor", "end");
