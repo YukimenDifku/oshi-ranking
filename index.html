@@ -337,7 +337,8 @@
       @media (min-width: 820px) {
         .vote-subgrid { grid-template-columns: repeat(4, 1fr); }
         .vote-card { flex-direction: column; align-items: flex-start; gap: 8px; }
-        .vote-card .vote-label { align-self: stretch; justify-content: center; }
+        .vote-card .card-main { align-self: stretch; }
+        .vote-card .vote-btn { align-self: stretch; }
       }
       .vote-card {
         display: flex;
@@ -353,13 +354,11 @@
         color: var(--text);
         transition: border-color 0.15s ease, transform 0.1s ease;
       }
-      .vote-card:not(:disabled):hover { border-color: var(--accent); }
-      .vote-card:not(:disabled):active { transform: scale(0.98); }
-      .vote-card:disabled { cursor: default; opacity: 0.75; }
+      .vote-card:hover { border-color: var(--accent); }
+      button.vote-card:active { transform: scale(0.98); }
       .vote-card.is-mine {
         border-color: var(--accent);
         background: var(--surface-2);
-        opacity: 1;
       }
       .avatar {
         flex: none;
@@ -387,6 +386,15 @@
         display: block;
       }
       .vote-card .meta { min-width: 0; flex: 1; }
+      .vote-card .card-main {
+        flex: 1;
+        min-width: 0;
+        padding: 2px 0;
+        border: none;
+        background: none;
+        color: inherit;
+        text-align: left;
+      }
       .vote-card .cname {
         display: block;
         font-size: 1.08rem;
@@ -394,6 +402,7 @@
         line-height: 1.5;
         word-break: break-all;
       }
+      .vote-card .card-main:active .cname { color: var(--accent-strong); }
       .vote-card .cwork {
         display: block;
         font-size: 0.88rem;
@@ -401,35 +410,38 @@
         line-height: 1.5;
         margin-top: 2px;
       }
-      .vote-card .vote-label {
-        flex: none;
-        font-size: 0.8rem;
+      .vote-card .cmy {
+        display: block;
+        font-size: 0.82rem;
         font-weight: 700;
-        color: #5a445f;
-        border: 1px solid #ead9e4;
-        background: #ffffff;
-        border-radius: 999px;
-        padding: 5px 14px;
-        min-height: 2rem;
-        display: inline-flex;
-        align-items: center;
-        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+        color: var(--accent-strong);
+        line-height: 1.5;
+        margin-top: 3px;
       }
-      .vote-card.is-mine .vote-label {
+      .vote-card .vote-btn {
+        flex: none;
+        border: 1px solid var(--accent);
         background: var(--accent);
-        border-color: var(--accent);
         color: #fff;
+        border-radius: 999px;
+        padding: 8px 22px;
+        min-height: 2.75rem;
+        font-size: 0.95rem;
+        font-weight: 800;
         box-shadow: 0 2px 8px rgba(230, 62, 115, 0.25);
       }
-      .vote-card:disabled:not(.is-mine) .vote-label {
+      .vote-card .vote-btn:active { background: var(--accent-strong); }
+      .vote-card .vote-btn:disabled {
+        background: var(--surface);
         border-color: #ead9e4;
         color: #5a445f;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+        cursor: default;
       }
 
-      .voted-banner {
-        display: none;
+      .quota-box {
         margin: 0 0 18px;
-        padding: 16px 18px;
+        padding: 14px 18px;
         border-radius: 12px;
         background: var(--accent-soft);
         color: var(--text);
@@ -438,25 +450,14 @@
         font-weight: 700;
         text-align: center;
       }
-      .voted-banner.show { display: block; }
-      .voted-banner .who { color: var(--accent-strong); }
-      .change-area { text-align: center; margin: 0 0 14px; }
-      .change-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 9px 22px;
-        border-radius: 999px;
-        border: 1px solid #ead9e4;
-        background: #ffffff;
-        color: #5a445f;
-        font-size: 0.92rem;
-        font-weight: 700;
-        box-shadow: 0 2px 8px rgba(90, 60, 90, 0.10), 0 1px 2px rgba(90, 60, 90, 0.06);
+      .quota-box strong {
+        font-size: 1.45rem;
+        color: var(--accent-strong);
+        font-weight: 800;
+        margin: 0 2px;
+        font-variant-numeric: tabular-nums;
       }
-      .change-btn:active { background: #fff0f5; }
-      .change-btn:disabled { opacity: 0.55; cursor: wait; }
-      .change-area .fine-print { text-align: center; }
+      .quota-box.is-empty { background: var(--surface-2); }
       p.fine-print {
         margin: 12px 0 0;
         font-size: 0.88rem;
@@ -505,6 +506,15 @@
       .top2 .rank-badge { background: var(--silver); color: #fff; }
       .top3 .rank-badge { background: var(--bronze); color: #fff; }
       .rank-name { font-weight: 800; font-size: 1.12rem; line-height: 1.5; }
+      .rank-name-btn {
+        border: none;
+        background: none;
+        padding: 2px 0;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+      }
+      .rank-name-btn:active { color: var(--accent-strong); text-decoration: underline; }
       .top1 .rank-name { font-size: 1.38rem; }
       .rank-work { color: var(--text-sub); font-size: 0.9rem; line-height: 1.5; }
       .rank-nums {
@@ -1434,6 +1444,147 @@
         .drawer, .menu-overlay { transition: none; }
       }
 
+      /* ---- character detail modal ---- */
+      .detail-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: rgba(43, 26, 32, 0.5);
+      }
+      .detail-modal {
+        position: fixed;
+        z-index: 100;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(480px, calc(100vw - 28px));
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: 0 18px 48px rgba(43, 26, 32, 0.32);
+        padding: 28px 22px calc(22px + max(env(safe-area-inset-bottom, 0px), 0px));
+      }
+      .detail-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 2.5rem;
+        min-height: 2.5rem;
+        padding: 0;
+        border: 1px solid #ead9e4;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .detail-close:active { background: var(--accent); color: #fff; }
+      .detail-content { text-align: center; }
+      .avatar.avatar-lg {
+        width: 88px;
+        height: 88px;
+        font-size: 2.2rem;
+        margin: 0 auto;
+      }
+      .detail-name {
+        font-size: 1.45rem;
+        font-weight: 800;
+        margin: 14px 0 0;
+        line-height: 1.45;
+        word-break: break-all;
+      }
+      .detail-work {
+        color: var(--text-sub);
+        margin: 2px 0 0;
+        font-size: 0.98rem;
+        line-height: 1.6;
+      }
+      .detail-stats {
+        margin: 18px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        text-align: left;
+      }
+      .detail-stat {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 14px 12px;
+        font-size: 0.98rem;
+        line-height: 1.7;
+      }
+      .detail-stat .ds-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--text-sub);
+      }
+      .detail-stat strong {
+        font-size: 1.3rem;
+        color: var(--accent-strong);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        margin: 0 1px;
+      }
+      .detail-stat .ds-sub { font-size: 0.92rem; color: var(--text-sub); }
+      .detail-chart-wrap { margin-top: 20px; text-align: left; }
+      .detail-chart-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--text-sub);
+        margin: 0 0 6px;
+        line-height: 1.6;
+      }
+      .detail-chart { width: 100%; height: auto; display: block; }
+      .chart-bar { fill: var(--accent); opacity: 0.45; }
+      .chart-bar.is-today { opacity: 1; }
+      .chart-value { fill: var(--text-sub); font-size: 9px; font-weight: 700; }
+      .chart-date { fill: var(--text-sub); font-size: 9px; }
+      .chart-base { stroke: var(--border); stroke-width: 1; }
+      .detail-vote-btn {
+        width: 100%;
+        margin-top: 22px;
+        min-height: 3rem;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+        box-shadow: 0 3px 10px rgba(230, 62, 115, 0.28);
+      }
+      .detail-vote-btn:active { background: var(--accent-strong); }
+      .detail-vote-btn:disabled {
+        background: var(--surface-2);
+        color: var(--text-sub);
+        box-shadow: none;
+        cursor: default;
+      }
+      .detail-close-btn {
+        width: 100%;
+        margin-top: 10px;
+        min-height: 2.75rem;
+        padding: 8px 20px;
+        border-radius: 999px;
+        border: 1px solid #ead9e4;
+        background: #ffffff;
+        color: #5a445f;
+        font-size: 0.98rem;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .detail-close-btn:active { background: #fff0f5; }
+
       footer {
         margin-top: 44px;
         text-align: center;
@@ -1474,7 +1625,7 @@
     <div class="wrap">
       <header class="page-head">
         <h1>推しキャラ<span class="heart">♥</span>ランキング</h1>
-        <p class="lead">好きなキャラに1票入れて応援しよう。みんなの投票がそのままランキングに反映されます。</p>
+        <p class="lead">好きなキャラに投票して応援しよう。1日10票まで、同じキャラに重ねて投票もできます。みんなの投票がそのままランキングに反映されます。</p>
       </header>
 
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
@@ -1506,15 +1657,11 @@
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
-        <p class="note">推しキャラのカードをタップすると、その場で投票されます。候補は全786人、グループごとに表示しています。</p>
-        <div class="voted-banner" id="votedBanner" role="status"></div>
-        <div class="change-area hidden" id="changeArea">
-          <button type="button" class="change-btn" id="changeBtn">投票を変更する</button>
-          <p class="fine-print hidden" id="legacyNote">※ 以前の投票の記録がこのブラウザに残っていないため、変更すると新しい票として登録されます（前の票はそのまま残ります）。</p>
-        </div>
+        <p class="note">カードの「投票」ボタンを押すと、その場で1票入ります。1日10票まで投票でき、同じキャラに重ねて入れることもできます。キャラ名をタップすると、そのキャラの詳細（これまでの票の増え方や、自分が入れた票数）が見られます。候補は全786人、グループごとに表示しています。</p>
+        <div class="quota-box" id="quotaBox" role="status"></div>
         <div class="vote-grid" id="voteGrid"></div>
         <div class="status-box hidden" id="searchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
-        <p class="fine-print">※ 投票は1ブラウザにつき1票までです。投票したあとも「投票を変更する」から何回でも変更できます。</p>
+        <p class="fine-print">※ 投票は1ブラウザにつき1日10票までです。入れた票は取り消し・変更できません。日付が変わると、また10票まで投票できます。</p>
       </section>
 
       <section aria-labelledby="rankHeading">
@@ -1593,13 +1740,14 @@
             </article>
             <article class="howto-card">
               <h3>投票のしかた</h3>
-              <p>「みんなのランキング」タブで、推しキャラのカードをタップすると、その場で投票できます。</p>
-              <p>投票は1人1票までです。投票すると、そのキャラのカードが「投票済み」と表示されます。</p>
+              <p>「みんなのランキング」タブで、推しキャラのカードの「投票」ボタンを押すと、その場で1票入ります。</p>
+              <p>投票は1ブラウザにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
+              <p>入れた票は取り消しや変更ができません。</p>
             </article>
             <article class="howto-card">
-              <h3>投票の変更</h3>
-              <p>投票したあとも「投票を変更する」から何回でも変更できます。</p>
-              <p>間違えて投票しても大丈夫です。変更したいときは、まず「投票を変更する」を押してから、新しく投票したいキャラのカードをタップしてください。</p>
+              <h3>キャラの詳細</h3>
+              <p>投票カードやランキングでキャラ名をタップすると、そのキャラの詳細が見られます。</p>
+              <p>詳細では、累計の票数、今日と昨日もらった票数とその前日比、これまでの日ごとの獲得票のグラフ、そして自分がそのキャラに入れた票数（累計と今日の分）が確認できます。詳細画面からそのまま投票もできます。</p>
             </article>
             <article class="howto-card">
               <h3>検索のしかた</h3>
@@ -1677,6 +1825,12 @@
       <footer>投票データはみんなで共有され、ページを開くたびに最新の結果が表示されます。
         <p class="fan-note">このサイトは非公式のファンサイトです。登場するキャラクター・作品の著作権は各権利者に帰属します。権利者の方からご連絡があれば、該当する画像は速やかに削除します。</p>
       </footer>
+    </div>
+
+    <div class="detail-overlay hidden" id="detailOverlay"></div>
+    <div class="detail-modal hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailName">
+      <button type="button" class="detail-close" id="detailClose" aria-label="詳細を閉じる">×</button>
+      <div class="detail-content" id="detailContent"></div>
     </div>
 
     <script>
@@ -2623,16 +2777,23 @@
           }
           return avatar;
         }
-        var LS_VOTED = "oshi_ranking_voted";
-        var LS_CANDIDATE = "oshi_ranking_candidate";
         var LS_TOKEN = "oshi_ranking_voter_token";
-        var LS_VOTE_ID = "oshi_ranking_vote_id";
+        /* 投票は1ブラウザにつき1日10票まで（端末のローカル日付で判定）。
+           同じキャラへの重ね投票も可。取り消し・変更はなし。 */
+        var DAILY_VOTE_LIMIT = 10;
+        /* 日別グラフの開始日（サイト開始日） */
+        var SITE_START = "2026-12-07";
 
         var counts = {};
         CANDIDATES.forEach(function (c) { counts[c] = 0; });
+        /* 日別の獲得票：candidate -> { "YYYY-MM-DD": 票数 }。
+           日付は各票の created_at を端末のローカル日付に直したもの。 */
+        var dailyCounts = {};
+        /* このブラウザが入れた票だけ（自分のトークンで絞って取得した行）。
+           各要素は { candidate, dateKey } の形。 */
+        var myVotes = [];
         var total = 0;
         var voting = false;
-        var changing = false;
 
         var voteGrid = document.getElementById("voteGrid");
         var rankingList = document.getElementById("rankingList");
@@ -2640,10 +2801,7 @@
         var loadingBox = document.getElementById("loadingBox");
         var errorBox = document.getElementById("errorBox");
         var emptyBox = document.getElementById("emptyBox");
-        var votedBanner = document.getElementById("votedBanner");
-        var changeArea = document.getElementById("changeArea");
-        var changeBtn = document.getElementById("changeBtn");
-        var legacyNote = document.getElementById("legacyNote");
+        var quotaBox = document.getElementById("quotaBox");
         var refreshBtn = document.getElementById("refreshBtn");
         var searchInput = document.getElementById("searchInput");
         var searchClear = document.getElementById("searchClear");
@@ -2771,21 +2929,50 @@
           return { name: full, work: "" };
         }
 
-        function getVoted() {
-          try {
-            if (localStorage.getItem(LS_VOTED) === "1") {
-              var c = localStorage.getItem(LS_CANDIDATE);
-              if (c && CANDIDATES.indexOf(c) !== -1) return c;
-            }
-          } catch (e) { /* ignore */ }
-          return null;
+        /* ---- 日付まわり（すべて端末のローカル日付で判定する） ---- */
+        function localDateKey(d) {
+          var m = d.getMonth() + 1;
+          var day = d.getDate();
+          return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
         }
-
-        function setVoted(candidate) {
-          try {
-            localStorage.setItem(LS_VOTED, "1");
-            localStorage.setItem(LS_CANDIDATE, candidate);
-          } catch (e) { /* ignore */ }
+        function dateKeyOf(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return null;
+          return localDateKey(d);
+        }
+        function todayKey() { return localDateKey(new Date()); }
+        function yesterdayKey() {
+          var d = new Date();
+          d.setDate(d.getDate() - 1);
+          return localDateKey(d);
+        }
+        /* 今日このブラウザが入れた票数と、残り投票数 */
+        function myTodayCount() {
+          var tk = todayKey();
+          var n = 0;
+          myVotes.forEach(function (v) { if (v && v.dateKey === tk) n += 1; });
+          return n;
+        }
+        function remainingToday() {
+          return Math.max(0, DAILY_VOTE_LIMIT - myTodayCount());
+        }
+        /* 自分がそのキャラに入れた票数（累計と今日） */
+        function myCountFor(candidate) {
+          var all = 0;
+          var today = 0;
+          var tk = todayKey();
+          myVotes.forEach(function (v) {
+            if (v && v.candidate === candidate) {
+              all += 1;
+              if (v.dateKey === tk) today += 1;
+            }
+          });
+          return { all: all, today: today };
+        }
+        /* そのキャラがその日に全体でもらった票数 */
+        function dailyFor(candidate, key) {
+          var m = dailyCounts[candidate];
+          return m && m[key] ? m[key] : 0;
         }
 
         function genUUID() {
@@ -2808,16 +2995,6 @@
           } catch (e) { return genUUID(); }
         }
 
-        function getVoteId() {
-          try { return localStorage.getItem(LS_VOTE_ID); } catch (e) { return null; }
-        }
-
-        function setVoteId(id) {
-          try {
-            if (id !== null && id !== undefined) localStorage.setItem(LS_VOTE_ID, String(id));
-          } catch (e) { /* ignore */ }
-        }
-
         function sbHeaders(withJson) {
           var h = {
             "apikey": ANON_KEY,
@@ -2828,8 +3005,27 @@
           return h;
         }
 
+        function renderQuota() {
+          var remain = remainingToday();
+          quotaBox.innerHTML = "";
+          quotaBox.classList.toggle("is-empty", remain <= 0);
+          if (remain > 0) {
+            var lead = document.createElement("span");
+            lead.textContent = "今日の残り投票数：あと ";
+            var num = document.createElement("strong");
+            num.textContent = remain;
+            var tail = document.createElement("span");
+            tail.textContent = " 票（1日" + DAILY_VOTE_LIMIT + "票まで）";
+            quotaBox.appendChild(lead);
+            quotaBox.appendChild(num);
+            quotaBox.appendChild(tail);
+          } else {
+            quotaBox.textContent = "今日の投票は終わりです（1日" + DAILY_VOTE_LIMIT + "票まで）。日付が変わると、また投票できます。";
+          }
+        }
+
         function renderVoteGrid() {
-          var voted = getVoted();
+          var remain = remainingToday();
           voteGrid.innerHTML = "";
           var visibleCount = 0;
           GROUPS.forEach(function (g) {
@@ -2847,75 +3043,57 @@
             sub.className = "vote-subgrid";
             visibleMembers.forEach(function (c) {
               var parts = splitName(c);
-              var isMine = voted === c;
-              var btn = document.createElement("button");
-              btn.type = "button";
-              btn.setAttribute("data-work", parts.work);
-              btn.className = "vote-card" + (isMine ? " is-mine" : "");
-              btn.disabled = changing ? (voting || isMine) : (!!voted || voting);
-              btn.setAttribute("aria-label", changing ? c + "に変更する" : c + "に投票する");
+              var mine = myCountFor(c);
+              var card = document.createElement("div");
+              card.className = "vote-card";
+              card.setAttribute("data-work", parts.work);
 
               var avatar = createAvatar(c);
 
-              var meta = document.createElement("span");
-              meta.className = "meta";
+              /* 名前部分は詳細ビューを開くボタン、投票は右の専用ボタン。
+                 2つを分けることで、詳細を見たいタップで誤って投票しない。 */
+              var main = document.createElement("button");
+              main.type = "button";
+              main.className = "card-main";
+              main.setAttribute("aria-label", c + "の詳細を見る");
               var nm = document.createElement("span");
               nm.className = "cname";
               nm.textContent = parts.name;
               var wk = document.createElement("span");
               wk.className = "cwork";
               wk.textContent = parts.work;
-              meta.appendChild(nm);
-              meta.appendChild(wk);
+              main.appendChild(nm);
+              main.appendChild(wk);
+              if (mine.all > 0) {
+                var my = document.createElement("span");
+                my.className = "cmy";
+                my.textContent = "あなたの票：" + mine.all + "票（今日" + mine.today + "票）";
+                main.appendChild(my);
+              }
+              (function (cand) {
+                main.addEventListener("click", function () { openDetail(cand); });
+              })(c);
 
-              var label = document.createElement("span");
-              label.className = "vote-label";
-              label.textContent = isMine ? "投票済み" : (voting ? "送信中…" : (changing ? "これに変更" : "投票"));
+              var voteBtn = document.createElement("button");
+              voteBtn.type = "button";
+              voteBtn.className = "vote-btn";
+              voteBtn.disabled = voting || remain <= 0;
+              voteBtn.textContent = voting ? "送信中…" : "投票";
+              voteBtn.setAttribute("aria-label", c + "に投票する");
+              (function (cand) {
+                voteBtn.addEventListener("click", function () { vote(cand); });
+              })(c);
 
-              btn.appendChild(avatar);
-              btn.appendChild(meta);
-              btn.appendChild(label);
-              btn.addEventListener("click", function () { if (changing) { changeVote(c); } else { vote(c); } });
-              sub.appendChild(btn);
+              card.appendChild(avatar);
+              card.appendChild(main);
+              card.appendChild(voteBtn);
+              sub.appendChild(card);
             });
             voteGrid.appendChild(sub);
           });
           searchEmptyBox.classList.toggle("hidden", !((searchQuery || selectedWork) && visibleCount === 0));
+          renderQuota();
 
-          if (voted) {
-            votedBanner.innerHTML = "";
-            if (changing) {
-              var msg = document.createElement("span");
-              msg.textContent = "変更先のキャラを選んでください（今の投票：";
-              var whoNow = document.createElement("span");
-              whoNow.className = "who";
-              whoNow.textContent = voted;
-              var close = document.createElement("span");
-              close.textContent = "）";
-              votedBanner.appendChild(msg);
-              votedBanner.appendChild(whoNow);
-              votedBanner.appendChild(close);
-            } else {
-              var span = document.createElement("span");
-              span.textContent = "あなたは ";
-              var who = document.createElement("span");
-              who.className = "who";
-              who.textContent = voted;
-              var tail = document.createElement("span");
-              tail.textContent = " に投票済みです。応援ありがとう！";
-              votedBanner.appendChild(span);
-              votedBanner.appendChild(who);
-              votedBanner.appendChild(tail);
-            }
-            votedBanner.classList.add("show");
-          } else {
-            votedBanner.classList.remove("show");
-          }
-
-          changeArea.classList.toggle("hidden", !voted);
-          changeBtn.disabled = voting;
-          changeBtn.textContent = changing ? "変更をやめる" : "投票を変更する";
-          legacyNote.classList.toggle("hidden", !(changing && !getVoteId()));
         }
 
         function renderRanking() {
@@ -2955,9 +3133,14 @@
             badge.textContent = rank;
 
             var nameWrap = document.createElement("span");
-            var nm = document.createElement("span");
-            nm.className = "rank-name";
+            var nm = document.createElement("button");
+            nm.type = "button";
+            nm.className = "rank-name rank-name-btn";
             nm.textContent = parts.name;
+            nm.setAttribute("aria-label", c + "の詳細を見る");
+            (function (cand) {
+              nm.addEventListener("click", function () { openDetail(cand); });
+            })(c);
             var wk = document.createElement("span");
             wk.className = "rank-work";
             wk.textContent = parts.work ? "（" + parts.work + "）" : "";
@@ -3030,7 +3213,7 @@
             emptyBox.classList.add("hidden");
           }
           refreshBtn.disabled = true;
-          return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate&limit=10000", {
+          return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&limit=10000", {
             method: "GET",
             headers: sbHeaders(false)
           }).then(function (res) {
@@ -3038,16 +3221,46 @@
             return res.json();
           }).then(function (rows) {
             CANDIDATES.forEach(function (c) { counts[c] = 0; });
+            dailyCounts = {};
             total = 0;
             rows.forEach(function (r) {
               if (r && Object.prototype.hasOwnProperty.call(counts, r.candidate)) {
                 counts[r.candidate] += 1;
                 total += 1;
+                var key = r.created_at ? dateKeyOf(r.created_at) : null;
+                if (key) {
+                  if (!dailyCounts[r.candidate]) dailyCounts[r.candidate] = {};
+                  dailyCounts[r.candidate][key] = (dailyCounts[r.candidate][key] || 0) + 1;
+                }
               }
             });
             hideError();
             loadingBox.classList.add("hidden");
+            /* 自分の票は、自分のトークンで絞った行だけを別途取得する。
+               他人の voter トークンは取得しない（集計側の取得にも
+               voter 列は含めない）。 */
+            return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&limit=10000", {
+              method: "GET",
+              headers: sbHeaders(false)
+            }).then(function (res) {
+              if (!res.ok) return [];
+              return res.json().catch(function () { return []; });
+            }).catch(function () { return []; });
+          }).then(function (mineRows) {
+            if (Object.prototype.toString.call(mineRows) === "[object Array]") {
+              myVotes = [];
+              mineRows.forEach(function (r) {
+                if (r && r.candidate && CANDIDATES.indexOf(r.candidate) !== -1) {
+                  myVotes.push({
+                    candidate: r.candidate,
+                    dateKey: r.created_at ? dateKeyOf(r.created_at) : null
+                  });
+                }
+              });
+            }
             renderRanking();
+            renderVoteGrid();
+            if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
           }).catch(function () {
             loadingBox.classList.add("hidden");
@@ -3058,104 +3271,294 @@
           });
         }
 
+        /* 投票は1票＝1行のINSERTのみ。取り消し・変更は行わない。 */
         function postVote(candidate) {
-          var headers = sbHeaders(true);
-          headers["Prefer"] = "return=representation";
           return fetch(SUPABASE_URL + "/rest/v1/votes", {
             method: "POST",
-            headers: headers,
+            headers: sbHeaders(true),
             body: JSON.stringify({ candidate: candidate, voter: getToken() })
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.json().catch(function () { return null; });
-          }).then(function (rows) {
-            if (rows && rows.length && rows[0] && rows[0].id !== undefined && rows[0].id !== null) {
-              setVoteId(rows[0].id);
-            }
           });
         }
 
-        function patchVote(id, candidate) {
-          var headers = sbHeaders(true);
-          headers["Prefer"] = "return=representation";
-          return fetch(SUPABASE_URL + "/rest/v1/votes?id=eq." + encodeURIComponent(id), {
-            method: "PATCH",
-            headers: headers,
-            body: JSON.stringify({ candidate: candidate })
-          }).then(function (res) {
-            if (!res.ok) return false;
-            return res.json().catch(function () { return null; }).then(function (rows) {
-              return !!(rows && rows.length);
-            });
-          }).catch(function () { return false; });
-        }
-
         function vote(candidate) {
-          if (voting || getVoted()) return;
+          if (voting) return;
+          if (remainingToday() <= 0) return;
           var scrollBefore = captureScroll();
           voting = true;
           renderVoteGrid();
+          if (detailCandidate) renderDetail();
           restoreScroll(scrollBefore);
           postVote(candidate).then(function () {
-            setVoted(candidate);
             counts[candidate] += 1;
             total += 1;
+            var tk = todayKey();
+            if (!dailyCounts[candidate]) dailyCounts[candidate] = {};
+            dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + 1;
+            myVotes.push({ candidate: candidate, dateKey: tk });
             voting = false;
             hideError();
             renderVoteGrid();
             renderRanking();
+            if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
             return fetchVotes(false);
           }).catch(function () {
             voting = false;
             renderVoteGrid();
+            if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
             showError("投票の送信に失敗しました。通信環境を確認してもう一度お試しください。");
           });
         }
 
-        function changeVote(candidate) {
-          var prev = getVoted();
-          if (voting || !prev) return;
-          if (candidate === prev) { changing = false; renderVoteGrid(); return; }
-          var scrollBefore = captureScroll();
-          voting = true;
-          renderVoteGrid();
-          restoreScroll(scrollBefore);
-          var id = getVoteId();
-          var becameFresh = false;
-          var task;
-          if (id) {
-            task = patchVote(id, candidate).then(function (ok) {
-              if (!ok) { becameFresh = true; return postVote(candidate); }
-            });
-          } else {
-            /* voted before this feature existed: no saved row id, register as a new vote */
-            becameFresh = true;
-            task = postVote(candidate);
+        /* ---- キャラ詳細ビュー ----
+           投票カードやランキングでキャラ名をタップすると開くモーダル。
+           開く前のタブとスクロール位置はそのまま残し、閉じたら
+           元の位置に戻る（背景スクロールだけを止める）。 */
+        var detailOverlay = document.getElementById("detailOverlay");
+        var detailModal = document.getElementById("detailModal");
+        var detailContent = document.getElementById("detailContent");
+        var detailCloseBtn = document.getElementById("detailClose");
+        var detailCandidate = null;
+        var detailScrollY = 0;
+        var detailReturnFocus = null;
+
+        function openDetail(candidate) {
+          if (detailCandidate === null) {
+            detailScrollY = captureScroll();
+            detailReturnFocus = document.activeElement;
+            detailOverlay.classList.remove("hidden");
+            detailModal.classList.remove("hidden");
+            document.body.style.overflow = "hidden";
           }
-          task.then(function () {
-            setVoted(candidate);
-            if (becameFresh) {
-              counts[candidate] += 1;
-              total += 1;
-            } else {
-              if (counts[prev] > 0) counts[prev] -= 1;
-              counts[candidate] += 1;
+          detailCandidate = candidate;
+          renderDetail();
+          detailModal.scrollTop = 0;
+          try { detailCloseBtn.focus({ preventScroll: true }); } catch (e) { detailCloseBtn.focus(); }
+        }
+
+        function closeDetail() {
+          if (detailCandidate === null) return;
+          detailCandidate = null;
+          detailOverlay.classList.add("hidden");
+          detailModal.classList.add("hidden");
+          document.body.style.overflow = "";
+          restoreScroll(detailScrollY);
+          if (detailReturnFocus && detailReturnFocus.focus) {
+            try { detailReturnFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+          }
+          detailReturnFocus = null;
+        }
+        detailCloseBtn.addEventListener("click", closeDetail);
+        detailOverlay.addEventListener("click", closeDetail);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && detailCandidate !== null) closeDetail();
+        });
+
+        function formatSigned(n) {
+          if (n > 0) return "+" + n;
+          if (n < 0) return "−" + Math.abs(n);
+          return "±0";
+        }
+
+        function makeDetailStat(label, build) {
+          var box = document.createElement("div");
+          box.className = "detail-stat";
+          var lab = document.createElement("span");
+          lab.className = "ds-label";
+          lab.textContent = label;
+          box.appendChild(lab);
+          build(box);
+          return box;
+        }
+
+        /* サイト開始日（2026-12-07）から今日までの日別獲得票グラフ。
+           票が無い日は0として、毎日1本ずつ棒を立てる。 */
+        function buildDailyChart(candidate) {
+          var sp = SITE_START.split("-");
+          var start = new Date(+sp[0], +sp[1] - 1, +sp[2]);
+          var today = new Date();
+          today.setHours(0, 0, 0, 0);
+          if (start > today) start = new Date(today.getTime());
+          var days = [];
+          var cursor = new Date(start.getTime());
+          while (cursor <= today) {
+            days.push(localDateKey(cursor));
+            cursor.setDate(cursor.getDate() + 1);
+          }
+          var vals = days.map(function (k) { return dailyFor(candidate, k); });
+          var max = 1;
+          vals.forEach(function (v) { if (v > max) max = v; });
+
+          var W = 320;
+          var H = 118;
+          var padTop = 16;
+          var padBottom = 18;
+          var chartH = H - padTop - padBottom;
+          var slot = W / days.length;
+          var barW = Math.max(2, Math.min(26, slot * 0.62));
+          var svgNS = "http://www.w3.org/2000/svg";
+          var svg = document.createElementNS(svgNS, "svg");
+          svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+          svg.setAttribute("class", "detail-chart");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", "2026年12月7日から今日までの日ごとの獲得票グラフ（累計" + counts[candidate] + "票）");
+
+          days.forEach(function (k, i) {
+            var v = vals[i];
+            var h = Math.round((v / max) * chartH);
+            var x = i * slot + (slot - barW) / 2;
+            var y = padTop + (chartH - h);
+            var rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("x", x.toFixed(1));
+            rect.setAttribute("y", y);
+            rect.setAttribute("width", barW.toFixed(1));
+            rect.setAttribute("height", Math.max(h, v > 0 ? 2 : 0));
+            rect.setAttribute("rx", "2");
+            rect.setAttribute("class", "chart-bar" + (i === days.length - 1 ? " is-today" : ""));
+            var title = document.createElementNS(svgNS, "title");
+            title.textContent = k + "：" + v + "票";
+            rect.appendChild(title);
+            svg.appendChild(rect);
+            if (days.length <= 31) {
+              var t = document.createElementNS(svgNS, "text");
+              t.setAttribute("x", (i * slot + slot / 2).toFixed(1));
+              t.setAttribute("y", y - 4);
+              t.setAttribute("class", "chart-value");
+              t.setAttribute("text-anchor", "middle");
+              t.textContent = v;
+              svg.appendChild(t);
             }
-            voting = false;
-            changing = false;
-            hideError();
-            renderVoteGrid();
-            renderRanking();
-            restoreScroll(scrollBefore);
-            return fetchVotes(false);
-          }).catch(function () {
-            voting = false;
-            renderVoteGrid();
-            restoreScroll(scrollBefore);
-            showError("投票の変更に失敗しました。通信環境を確認してもう一度お試しください。");
           });
+
+          var base = document.createElementNS(svgNS, "line");
+          base.setAttribute("x1", "0");
+          base.setAttribute("x2", String(W));
+          base.setAttribute("y1", String(padTop + chartH));
+          base.setAttribute("y2", String(padTop + chartH));
+          base.setAttribute("class", "chart-base");
+          svg.appendChild(base);
+
+          function dateLabel(key) {
+            var p = key.split("-");
+            return (+p[1]) + "/" + (+p[2]);
+          }
+          var first = document.createElementNS(svgNS, "text");
+          first.setAttribute("x", "0");
+          first.setAttribute("y", String(H - 4));
+          first.setAttribute("class", "chart-date");
+          first.textContent = dateLabel(days[0]);
+          svg.appendChild(first);
+          var last = document.createElementNS(svgNS, "text");
+          last.setAttribute("x", String(W));
+          last.setAttribute("y", String(H - 4));
+          last.setAttribute("class", "chart-date");
+          last.setAttribute("text-anchor", "end");
+          last.textContent = days.length > 1 ? dateLabel(days[days.length - 1]) + "（今日）" : "今日";
+          svg.appendChild(last);
+          return svg;
+        }
+
+        function renderDetail() {
+          var candidate = detailCandidate;
+          if (!candidate) return;
+          var parts = splitName(candidate);
+          detailContent.innerHTML = "";
+
+          var avatar = createAvatar(candidate);
+          avatar.classList.add("avatar-lg");
+          detailContent.appendChild(avatar);
+
+          var nameEl = document.createElement("h3");
+          nameEl.className = "detail-name";
+          nameEl.id = "detailName";
+          nameEl.textContent = parts.name;
+          detailContent.appendChild(nameEl);
+
+          if (parts.work) {
+            var workEl = document.createElement("p");
+            workEl.className = "detail-work";
+            workEl.textContent = parts.work;
+            detailContent.appendChild(workEl);
+          }
+
+          var tk = todayKey();
+          var yk = yesterdayKey();
+          var todayN = dailyFor(candidate, tk);
+          var yestN = dailyFor(candidate, yk);
+          var diff = todayN - yestN;
+          var mine = myCountFor(candidate);
+
+          var stats = document.createElement("div");
+          stats.className = "detail-stats";
+
+          stats.appendChild(makeDetailStat("累計票数", function (box) {
+            var line = document.createElement("span");
+            var strong = document.createElement("strong");
+            strong.textContent = counts[candidate].toLocaleString("ja-JP");
+            line.appendChild(strong);
+            line.appendChild(document.createTextNode("票"));
+            box.appendChild(line);
+          }));
+
+          stats.appendChild(makeDetailStat("今日の票", function (box) {
+            var line = document.createElement("span");
+            line.appendChild(document.createTextNode("今日 "));
+            var strong = document.createElement("strong");
+            strong.textContent = "+" + todayN;
+            line.appendChild(strong);
+            line.appendChild(document.createTextNode("票"));
+            var sub = document.createElement("span");
+            sub.className = "ds-sub";
+            sub.textContent = "（昨日 +" + yestN + "票・前日比 " + formatSigned(diff) + "）";
+            line.appendChild(sub);
+            box.appendChild(line);
+          }));
+
+          stats.appendChild(makeDetailStat("あなたがこのキャラに推した票", function (box) {
+            var line = document.createElement("span");
+            line.appendChild(document.createTextNode("累計 "));
+            var strong = document.createElement("strong");
+            strong.textContent = mine.all;
+            line.appendChild(strong);
+            line.appendChild(document.createTextNode("票"));
+            var sub = document.createElement("span");
+            sub.className = "ds-sub";
+            sub.textContent = "（今日 " + mine.today + "票）";
+            line.appendChild(sub);
+            box.appendChild(line);
+          }));
+
+          detailContent.appendChild(stats);
+
+          var chartWrap = document.createElement("div");
+          chartWrap.className = "detail-chart-wrap";
+          var chartTitle = document.createElement("p");
+          chartTitle.className = "detail-chart-title";
+          chartTitle.textContent = "日ごとの獲得票（2026/12/7〜今日）";
+          chartWrap.appendChild(chartTitle);
+          chartWrap.appendChild(buildDailyChart(candidate));
+          detailContent.appendChild(chartWrap);
+
+          var remain = remainingToday();
+          var voteBtn = document.createElement("button");
+          voteBtn.type = "button";
+          voteBtn.className = "detail-vote-btn";
+          voteBtn.disabled = voting || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです");
+          (function (cand) {
+            voteBtn.addEventListener("click", function () { vote(cand); });
+          })(candidate);
+          detailContent.appendChild(voteBtn);
+
+          var closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "detail-close-btn";
+          closeBtn.textContent = "閉じる";
+          closeBtn.addEventListener("click", closeDetail);
+          detailContent.appendChild(closeBtn);
         }
 
         var searchComposing = false;
@@ -3361,11 +3764,6 @@
         buildWorkChips();
 
         refreshBtn.addEventListener("click", function () { fetchVotes(true); });
-        changeBtn.addEventListener("click", function () {
-          if (voting || !getVoted()) return;
-          changing = !changing;
-          renderVoteGrid();
-        });
 
         /* ---- my ranking (personal, saved in this browser only) ---- */
         var LS_MY_ORDER = "oshi_ranking_my_order";
