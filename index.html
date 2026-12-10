@@ -573,6 +573,91 @@
         font-size: 0.95rem;
       }
 
+      /* ---- 今日の票の取り消し ----
+         自分が今日入れた票があるキャラにだけ、投票ボタンの下へ
+         「1票取り消す」（2票以上なら「全部取り消す」も）を出す。
+         誤タップ防止のため、押すとその場に確認ボックスが出て、
+         もう一度押して初めて実際に取り消される。 */
+      .undo-row {
+        flex: 1 1 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-width: 0;
+      }
+      .undo-btn {
+        min-height: 2.25rem;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--error-text);
+        font-size: 0.85rem;
+        font-weight: 700;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .undo-btn:active { background: var(--error-bg); }
+      .undo-btn:disabled { opacity: 0.55; cursor: default; }
+      .undo-btn:disabled:active { background: var(--surface); }
+      .detail-undo-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .detail-undo-row .undo-btn {
+        flex: 1 1 auto;
+        min-height: 2.75rem;
+        padding: 8px 10px;
+        font-size: 0.95rem;
+      }
+      .undo-confirm {
+        flex: 1 1 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--error-bg);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        text-align: left;
+      }
+      .detail-undo-row .undo-confirm { margin-top: 0; }
+      .undo-confirm-text {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--error-text);
+        flex: 1 1 100%;
+        line-height: 1.6;
+      }
+      .undo-confirm-btn {
+        min-height: 2.25rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: none;
+        background: var(--error-text);
+        color: #fff;
+        font-size: 0.88rem;
+        font-weight: 800;
+      }
+      .undo-confirm-btn:disabled { opacity: 0.55; cursor: wait; }
+      .undo-cancel-btn {
+        min-height: 2.25rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-sub);
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+      .undo-cancel-btn:disabled { opacity: 0.55; cursor: wait; }
+      @media (prefers-color-scheme: dark) {
+        /* ダークでは --error-text が淡い色になるので、ボタン文字は濃い色に */
+        .undo-confirm-btn { color: #4a2222; }
+      }
+
       /* ---- 広い画面（パソコン）の投票カード ----
          4列に並ぶぶんカード1枚は細くなるので、アバター→名前→ボタンの
          縦並びにする。この指定は上の基本ルールより後ろに置くこと
@@ -616,6 +701,14 @@
         }
         /* 「残り全部」だけ文字が多いので少し広く取る */
         .vote-card .bulk-btn:last-child { flex-grow: 1.6; }
+        /* 取り消しボタンは文字が長いので、細いカードでは縦に積む */
+        .vote-card .undo-row {
+          width: 100%;
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: stretch;
+        }
+        .vote-card .undo-btn { width: 100%; white-space: normal; }
         /* ティア表の候補カード（ボタン全体がカード）は投票ボタンが無いので、
            スマホと同じ横並びのままにする */
         button.vote-card {
@@ -2088,7 +2181,7 @@
         <div class="quota-box" id="quotaBox" role="status"></div>
         <div class="vote-grid" id="voteGrid"></div>
         <div class="status-box hidden" id="searchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
-        <p class="fine-print">※ 投票は1ブラウザにつき1日10票までです。入れた票は取り消し・変更できません。日付が変わると、また10票まで投票できます。</p>
+        <p class="fine-print">※ 投票は1ブラウザにつき1日10票までです。今日入れた自分の票だけ、カードやキャラ詳細から取り消せます（残り投票数が戻ります）。日付が変わると、また10票まで投票できます。</p>
       </section>
 
       <section aria-labelledby="rankHeading">
@@ -2171,12 +2264,12 @@
               <p>投票は1ブラウザにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
               <p>カードとキャラ詳細にある「×3」「×5」「残り全部」のボタンを押すと、選んだ票数をまとめて一度に入れることができます。入れられるのはその日の残り投票数までで、残りより多いボタンは押せなくなります。「残り全部」は、その日に残っている票をすべてそのキャラに入れます。</p>
               <p>自分の票数や推しレベルは、このブラウザに保存された記録をもとに表示されます。サイトが更新されても引き継がれますが、別のブラウザや端末では別々に数えられます。</p>
-              <p>入れた票は取り消しや変更ができません。</p>
+              <p>今日入れた票は取り消しができます。今日そのキャラに票を入れていると、投票カードとキャラ詳細に「今日の票を1票取り消す」ボタンが出ます（今日2票以上入れている場合は「今日の票を全部取り消す（○票）」でまとめて取り消すこともできます）。確認のうえで取り消すと、累計票数や自分の票数が減り、今日の残り投票数がその分戻るので、別のキャラに入れ直すこともできます。推しレベルも取り消した分だけ下がることがあります。取り消せるのは自分が今日入れた票だけで、昨日以前に入れた票や、他の人の票は取り消せません。</p>
             </article>
             <article class="howto-card">
               <h3>キャラの詳細</h3>
               <p>投票カードやランキングでキャラ名をタップすると、そのキャラの詳細が見られます。</p>
-              <p>詳細では、累計の票数、今日と昨日もらった票数とその前日比、これまでの日ごとの獲得票のグラフ、そして自分がそのキャラに入れた票数（累計と今日の分）と推しレベルが確認できます。詳細画面からそのまま投票もできます。</p>
+              <p>詳細では、累計の票数、今日と昨日もらった票数とその前日比、これまでの日ごとの獲得票のグラフ、そして自分がそのキャラに入れた票数（累計と今日の分）と推しレベルが確認できます。詳細画面からそのまま投票もできますし、今日入れた票の取り消し（1票ずつ／全部まとめて）もできます。</p>
             </article>
             <article class="howto-card">
               <h3>推しレベル</h3>
@@ -3432,7 +3525,9 @@
         }
         var LS_TOKEN = "oshi_ranking_voter_token";
         /* 投票は1ブラウザにつき1日10票まで（端末のローカル日付で判定）。
-           同じキャラへの重ね投票も可。取り消し・変更はなし。 */
+           同じキャラへの重ね投票も可。自分が今日入れた票だけは
+           1票ずつ／全部まとめて取り消せる（残り投票数が戻る）。
+           昨日以前の票と他人の票は取り消せない。 */
         var DAILY_VOTE_LIMIT = 10;
         /* 日別グラフの開始日（サイト開始日） */
         var SITE_START = "2026-12-07";
@@ -3443,10 +3538,15 @@
            日付は各票の created_at を端末のローカル日付に直したもの。 */
         var dailyCounts = {};
         /* このブラウザが入れた票だけ（自分のトークンで絞って取得した行）。
-           各要素は { candidate, dateKey } の形。 */
+           各要素は { id, candidate, dateKey, createdAt } の形。
+           id は今日の票を取り消すとき、その行だけをDELETEするために使う。 */
         var myVotes = [];
         var total = 0;
         var voting = false;
+        /* 取り消しの送信中フラグと、確認ボックスの表示状態。
+           undoConfirm は { candidate, mode: "one"|"all", source: "card"|"detail" }。 */
+        var undoing = false;
+        var undoConfirm = null;
 
         var voteGrid = document.getElementById("voteGrid");
         var rankingList = document.getElementById("rankingList");
@@ -3622,6 +3722,21 @@
             }
           });
           return { all: all, today: today };
+        }
+        /* 自分が今日そのキャラに入れた票（取り消し対象）だけを、
+           新しい順に並べて返す。昨日以前の票は含めない。 */
+        function myTodayVotesFor(candidate) {
+          var tk = todayKey();
+          var list = myVotes.filter(function (v) {
+            return v && v.candidate === candidate && v.dateKey === tk;
+          });
+          list.sort(function (a, b) {
+            var ta = a.createdAt ? Date.parse(a.createdAt) : NaN;
+            var tb = b.createdAt ? Date.parse(b.createdAt) : NaN;
+            if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return tb - ta;
+            return 0;
+          });
+          return list;
         }
         /* 推しレベル：自分がそのキャラに入れた累計票数で決まる。
            LEVEL_THRESHOLDS[i] は Lv.(i+1) に必要な累計票数。0票は Lv.0、
@@ -3856,10 +3971,10 @@
             b.className = "bulk-btn";
             b.textContent = voting ? "送信中…" : d.label;
             if (d.n === -1) {
-              b.disabled = voting || remain <= 0;
+              b.disabled = voting || undoing || remain <= 0;
               b.setAttribute("aria-label", candidate + "に残りの票を全部投票する");
             } else {
-              b.disabled = voting || remain < d.n;
+              b.disabled = voting || undoing || remain < d.n;
               b.setAttribute("aria-label", candidate + "に" + d.n + "票まとめて投票する");
             }
             (function (cand, def) {
@@ -3868,6 +3983,95 @@
                 vote(cand, def.n === -1 ? remainingToday() : def.n);
               });
             })(candidate, d);
+            row.appendChild(b);
+          });
+          return row;
+        }
+
+        /* 投票カードと詳細ビューを、今のスクロール位置のまま描き直す。
+           取り消しの確認ボックスの開閉や送信中の表示に使う。 */
+        function refreshVoteUI() {
+          var scrollBefore = captureScroll();
+          renderVoteGrid();
+          if (detailCandidate) renderDetail();
+          restoreScroll(scrollBefore);
+        }
+
+        /* ---- 今日の票の取り消しボタン行 ----
+           自分が今日そのキャラに入れた票があるときだけ出す。
+           「1票取り消す」は常に、2票以上なら「全部取り消す（○票）」も。
+           押すとまず確認ボックスに切り替わり（誤タップ防止）、
+           確認ボタンを押して初めてDELETEが走る。
+           variant は "card"（投票カード）か "detail"（キャラ詳細）で、
+           確認ボックスは押した側にだけ表示する。 */
+        function buildUndoRow(candidate, variant) {
+          var entries = myTodayVotesFor(candidate);
+          if (entries.length === 0) {
+            if (undoConfirm && undoConfirm.candidate === candidate) undoConfirm = null;
+            return null;
+          }
+          var row = document.createElement("div");
+          row.className = variant === "detail" ? "detail-undo-row" : "undo-row";
+          var confirming = undoConfirm && undoConfirm.candidate === candidate && undoConfirm.source === variant;
+          if (confirming) {
+            var n = undoConfirm.mode === "all" ? entries.length : 1;
+            var box = document.createElement("div");
+            box.className = "undo-confirm";
+            box.setAttribute("role", "alertdialog");
+            box.setAttribute("aria-label", "投票取り消しの確認");
+            var text = document.createElement("span");
+            text.className = "undo-confirm-text";
+            text.textContent = undoConfirm.mode === "all"
+              ? splitName(candidate).name + "に今日入れた" + n + "票を全部取り消しますか？今日の残り投票数が" + n + "票戻ります。"
+              : splitName(candidate).name + "への今日の票を1票取り消しますか？今日の残り投票数が1票戻ります。";
+            var confirmBtn = document.createElement("button");
+            confirmBtn.type = "button";
+            confirmBtn.className = "undo-confirm-btn";
+            confirmBtn.setAttribute("data-undo-confirm-btn", "1");
+            confirmBtn.textContent = undoing ? "取り消し中…" : (undoConfirm.mode === "all" ? "全部取り消す" : "取り消す");
+            confirmBtn.disabled = undoing || voting;
+            (function (cand, mode) {
+              confirmBtn.addEventListener("click", function () { undoVotes(cand, mode); });
+            })(candidate, undoConfirm.mode);
+            var cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "undo-cancel-btn";
+            cancelBtn.textContent = "キャンセル";
+            cancelBtn.disabled = undoing;
+            cancelBtn.addEventListener("click", function () {
+              undoConfirm = null;
+              refreshVoteUI();
+            });
+            box.appendChild(text);
+            box.appendChild(confirmBtn);
+            box.appendChild(cancelBtn);
+            row.appendChild(box);
+            return row;
+          }
+          var hasIds = entries.every(function (v) { return v.id !== undefined && v.id !== null; });
+          var defs = [{ label: "今日の票を1票取り消す", mode: "one" }];
+          if (entries.length >= 2) {
+            defs.push({ label: "今日の票を全部取り消す（" + entries.length + "票）", mode: "all" });
+          }
+          defs.forEach(function (d) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "undo-btn";
+            b.textContent = d.label;
+            b.disabled = voting || undoing || !hasIds;
+            b.setAttribute("aria-label", d.mode === "all"
+              ? candidate + "に今日入れた自分の票" + entries.length + "票を全部取り消す"
+              : candidate + "への今日の自分の票を1票取り消す");
+            (function (cand, mode) {
+              b.addEventListener("click", function () {
+                undoConfirm = { candidate: cand, mode: mode, source: variant };
+                refreshVoteUI();
+                var cb = document.querySelector("[data-undo-confirm-btn]");
+                if (cb) {
+                  try { cb.focus({ preventScroll: true }); } catch (e) { cb.focus(); }
+                }
+              });
+            })(candidate, d.mode);
             row.appendChild(b);
           });
           return row;
@@ -3948,7 +4152,7 @@
               var voteBtn = document.createElement("button");
               voteBtn.type = "button";
               voteBtn.className = "vote-btn";
-              voteBtn.disabled = voting || remain <= 0;
+              voteBtn.disabled = voting || undoing || remain <= 0;
               voteBtn.textContent = voting ? "送信中…" : "投票";
               voteBtn.setAttribute("aria-label", c + "に投票する");
               (function (cand) {
@@ -3959,6 +4163,9 @@
               actions.className = "vote-actions";
               actions.appendChild(voteBtn);
               actions.appendChild(buildBulkRow(c, remain, ""));
+              /* 今日このキャラに入れた自分の票があれば取り消しボタンを出す */
+              var undoRow = buildUndoRow(c, "card");
+              if (undoRow) actions.appendChild(undoRow);
 
               card.appendChild(avatar);
               card.appendChild(main);
@@ -4115,7 +4322,7 @@
             /* 自分の票は、自分のトークンで絞った行だけを別途取得する。
                他人の voter トークンは取得しない（集計側の取得にも
                voter 列は含めない）。 */
-            return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&limit=10000", {
+            return fetch(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&limit=10000", {
               method: "GET",
               headers: sbHeaders(false)
             }).then(function (res) {
@@ -4128,8 +4335,10 @@
               mineRows.forEach(function (r) {
                 if (r && r.candidate && CANDIDATES.indexOf(r.candidate) !== -1) {
                   myVotes.push({
+                    id: (r.id !== undefined ? r.id : null),
                     candidate: r.candidate,
-                    dateKey: r.created_at ? dateKeyOf(r.created_at) : null
+                    dateKey: r.created_at ? dateKeyOf(r.created_at) : null,
+                    createdAt: r.created_at || null
                   });
                 }
               });
@@ -4148,25 +4357,31 @@
         }
 
         /* 投票は1票＝1行。まとめて投票では複数行を1回のPOSTでまとめて送る。
-           取り消し・変更は行わない。 */
+           入れた行を返してもらい（return=representation）、行idを保持する。
+           今日の票を取り消すときは、そのidの行だけをDELETEする。 */
         function postVotes(candidate, n) {
           var rows = [];
           for (var i = 0; i < n; i++) {
             rows.push({ candidate: candidate, voter: getToken() });
           }
+          var headers = sbHeaders(true);
+          headers["Prefer"] = "return=representation";
           return fetch(SUPABASE_URL + "/rest/v1/votes", {
             method: "POST",
-            headers: sbHeaders(true),
+            headers: headers,
             body: JSON.stringify(rows)
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
           });
         }
 
         /* count を省略すると1票。count が残り票数より多い場合は、
            残り分だけ入れて、そのことをトーストで知らせる。 */
         function vote(candidate, count) {
-          if (voting) return;
+          if (voting || undoing) return;
+          /* 取り消しの確認ボックスが出たまま投票すると票数がずれるので閉じる */
+          undoConfirm = null;
           var remain = remainingToday();
           if (remain <= 0) return;
           var requested = (typeof count === "number" && isFinite(count) && count > 0) ? Math.floor(count) : 1;
@@ -4177,14 +4392,25 @@
           renderVoteGrid();
           if (detailCandidate) renderDetail();
           restoreScroll(scrollBefore);
-          postVotes(candidate, n).then(function () {
+          postVotes(candidate, n).then(function (inserted) {
             counts[candidate] += n;
             total += n;
             var tk = todayKey();
             if (!dailyCounts[candidate]) dailyCounts[candidate] = {};
             dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + n;
-            for (var i = 0; i < n; i++) {
-              myVotes.push({ candidate: candidate, dateKey: tk });
+            if (Object.prototype.toString.call(inserted) === "[object Array]" && inserted.length === n) {
+              inserted.forEach(function (r) {
+                myVotes.push({
+                  id: (r && r.id !== undefined ? r.id : null),
+                  candidate: candidate,
+                  dateKey: (r && r.created_at) ? dateKeyOf(r.created_at) : tk,
+                  createdAt: (r && r.created_at) || null
+                });
+              });
+            } else {
+              for (var i = 0; i < n; i++) {
+                myVotes.push({ id: null, candidate: candidate, dateKey: tk, createdAt: null });
+              }
             }
             voting = false;
             hideError();
@@ -4204,6 +4430,90 @@
             if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
             showError("投票の送信に失敗しました。通信環境を確認してもう一度お試しください。");
+          });
+        }
+
+        /* ---- 今日の票の取り消し ----
+           自分のトークンに紐づく今日の行だけを、id指定でDELETEする。
+           x-voter-token ヘッダー（sbHeaders）と voter 条件の両方で
+           自分の行に限定し、既存のトークン限定DELETEポリシーを使うので、
+           他人の票は消えない。mode が "one" なら最新の1票、
+           "all" ならそのキャラに今日入れた分を全部消す。 */
+        function deleteVoteRows(ids) {
+          var headers = sbHeaders(false);
+          headers["Prefer"] = "return=representation";
+          var url = SUPABASE_URL + "/rest/v1/votes?id=in.(" +
+            ids.map(function (id) { return encodeURIComponent(String(id)); }).join(",") +
+            ")&voter=eq." + encodeURIComponent(getToken());
+          return fetch(url, {
+            method: "DELETE",
+            headers: headers
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
+          });
+        }
+
+        function undoVotes(candidate, mode) {
+          if (voting || undoing) return;
+          var entries = myTodayVotesFor(candidate);
+          var targets = mode === "all" ? entries : entries.slice(0, 1);
+          var ids = [];
+          targets.forEach(function (v) {
+            if (v.id !== undefined && v.id !== null) ids.push(v.id);
+          });
+          if (targets.length === 0 || ids.length !== targets.length) {
+            /* idが取れていない票は消せないので、最新状態を取り直す */
+            undoConfirm = null;
+            showError("取り消しの準備ができていないため、投票データを読み込み直しました。もう一度お試しください。");
+            fetchVotes(false);
+            return;
+          }
+          var scrollBefore = captureScroll();
+          undoing = true;
+          renderVoteGrid();
+          if (detailCandidate) renderDetail();
+          restoreScroll(scrollBefore);
+          deleteVoteRows(ids).then(function (deleted) {
+            var deletedIds = {};
+            var n = 0;
+            if (Object.prototype.toString.call(deleted) === "[object Array]") {
+              deleted.forEach(function (r) {
+                if (r && r.id !== undefined && r.id !== null && !deletedIds[String(r.id)]) {
+                  deletedIds[String(r.id)] = true;
+                  n += 1;
+                }
+              });
+            }
+            if (n === 0) throw new Error("no rows deleted");
+            myVotes = myVotes.filter(function (v) {
+              return !(v && v.id !== undefined && v.id !== null && deletedIds[String(v.id)]);
+            });
+            counts[candidate] = Math.max(0, counts[candidate] - n);
+            total = Math.max(0, total - n);
+            var tk = todayKey();
+            if (dailyCounts[candidate] && dailyCounts[candidate][tk]) {
+              dailyCounts[candidate][tk] = Math.max(0, dailyCounts[candidate][tk] - n);
+            }
+            undoing = false;
+            undoConfirm = null;
+            hideError();
+            renderVoteGrid();
+            renderRanking();
+            if (detailCandidate) renderDetail();
+            restoreScroll(scrollBefore);
+            showVoteToast(splitName(candidate).name + "への今日の票を" + n + "票取り消しました（残り投票数が" + n + "票戻りました）");
+            return fetchVotes(false);
+          }).catch(function () {
+            undoing = false;
+            /* 確認ボックスは残して再試行できるようにしつつ、
+               実際は消えていた場合に備えて最新状態を取り直す */
+            renderVoteGrid();
+            if (detailCandidate) renderDetail();
+            restoreScroll(scrollBefore);
+            showError("票の取り消しに失敗しました。通信環境を確認してもう一度お試しください。");
+            showVoteToast("取り消しに失敗しました。もう一度お試しください");
+            return fetchVotes(false);
           });
         }
 
@@ -4235,6 +4545,7 @@
 
         function closeDetail() {
           if (detailCandidate === null) return;
+          if (undoConfirm && undoConfirm.source === "detail") undoConfirm = null;
           detailCandidate = null;
           detailOverlay.classList.add("hidden");
           detailModal.classList.add("hidden");
@@ -4248,7 +4559,14 @@
         detailCloseBtn.addEventListener("click", closeDetail);
         detailOverlay.addEventListener("click", closeDetail);
         document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape" && detailCandidate !== null) closeDetail();
+          if (e.key !== "Escape") return;
+          /* 取り消しの確認中は、まず確認ボックスだけを閉じる */
+          if (undoConfirm && !undoing) {
+            undoConfirm = null;
+            refreshVoteUI();
+            return;
+          }
+          if (detailCandidate !== null) closeDetail();
         });
 
         function formatSigned(n) {
@@ -4555,13 +4873,17 @@
           var voteBtn = document.createElement("button");
           voteBtn.type = "button";
           voteBtn.className = "detail-vote-btn";
-          voteBtn.disabled = voting || remain <= 0;
+          voteBtn.disabled = voting || undoing || remain <= 0;
           voteBtn.textContent = voting ? "送信中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです");
           (function (cand) {
             voteBtn.addEventListener("click", function () { vote(cand); });
           })(candidate);
           detailContent.appendChild(voteBtn);
           detailContent.appendChild(buildBulkRow(candidate, remain, "detail"));
+          /* 今日このキャラに入れた自分の票があれば取り消しボタンを出す
+             （残り投票数が0でも取り消せる） */
+          var detailUndoRow = buildUndoRow(candidate, "detail");
+          if (detailUndoRow) detailContent.appendChild(detailUndoRow);
 
           var closeBtn = document.createElement("button");
           closeBtn.type = "button";
