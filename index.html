@@ -331,14 +331,13 @@
         flex: none;
       }
       .group-heading-my { margin: 10px 0 0; font-size: 0.95rem; }
+      /* 列幅は minmax(0, 1fr) にする。ただの 1fr だと中身（ボタン行など）の
+         最小幅より列が縮まず、グリッド全体が画面幅を超えて横にはみ出す。 */
       @media (min-width: 480px) {
-        .vote-subgrid { grid-template-columns: 1fr 1fr; }
+        .vote-subgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       @media (min-width: 820px) {
-        .vote-subgrid { grid-template-columns: repeat(4, 1fr); }
-        .vote-card { flex-direction: column; align-items: flex-start; gap: 8px; }
-        .vote-card .card-main { align-self: stretch; }
-        .vote-card .vote-actions { align-self: stretch; }
+        .vote-subgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
       .vote-card {
         display: flex;
@@ -347,6 +346,7 @@
         gap: 14px;
         row-gap: 10px;
         width: 100%;
+        min-width: 0;
         text-align: left;
         padding: 16px 16px;
         background: var(--surface);
@@ -527,18 +527,23 @@
       .vote-card .vote-actions {
         flex: 1 1 100%;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
         margin-top: 2px;
+        min-width: 0;
       }
       .bulk-row {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 6px;
         margin-left: auto;
+        min-width: 0;
       }
       .bulk-btn {
         min-height: 2.25rem;
-        padding: 4px 12px;
+        padding: 4px 10px;
         border-radius: 999px;
         border: 1px solid var(--accent);
         background: var(--surface);
@@ -566,6 +571,59 @@
         min-height: 2.75rem;
         padding: 8px 6px;
         font-size: 0.95rem;
+      }
+
+      /* ---- 広い画面（パソコン）の投票カード ----
+         4列に並ぶぶんカード1枚は細くなるので、アバター→名前→ボタンの
+         縦並びにする。この指定は上の基本ルールより後ろに置くこと
+         （前に置くと基本ルールに上書きされて効かなくなる）。
+         注意点が2つある。
+         ・カードの flex-wrap は nowrap に戻す。縦並びのまま折り返しが
+           効いていると、ボタン行が右の列へ回り込んでカードの外へ出る。
+         ・ボタン行の flex: 1 1 100% は横並び前提の指定で、縦並びでは
+           「高さ100%」の意味になってしまうので、flex: none に戻す。
+         ボタンは「投票」を横幅いっぱいに、その下にまとめて投票の
+         3つを横幅いっぱいに並べる（横一列だと細いカードに収まらない）。 */
+      @media (min-width: 820px) {
+        .vote-card {
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: stretch;
+          gap: 8px;
+          padding: 16px 14px;
+        }
+        .vote-card .avatar { align-self: flex-start; }
+        /* 名前部分が余った高さを吸収して、ボタン行がカードの下端に揃う */
+        .vote-card .card-main { flex: 1 1 auto; width: 100%; }
+        .vote-card .vote-actions {
+          flex: none;
+          width: 100%;
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: stretch;
+          gap: 8px;
+        }
+        .vote-card .vote-btn { width: 100%; padding: 8px 10px; }
+        .vote-card .bulk-row {
+          width: 100%;
+          margin-left: 0;
+          flex-wrap: nowrap;
+        }
+        .vote-card .bulk-btn {
+          flex: 1 1 0;
+          min-width: 0;
+          padding: 4px 2px;
+        }
+        /* 「残り全部」だけ文字が多いので少し広く取る */
+        .vote-card .bulk-btn:last-child { flex-grow: 1.6; }
+        /* ティア表の候補カード（ボタン全体がカード）は投票ボタンが無いので、
+           スマホと同じ横並びのままにする */
+        button.vote-card {
+          flex-direction: row;
+          align-items: center;
+          gap: 12px;
+        }
+        button.vote-card .avatar { align-self: center; }
       }
 
       /* ---- 投票後のお知らせ（トースト） ---- */
