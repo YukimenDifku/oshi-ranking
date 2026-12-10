@@ -338,12 +338,14 @@
         .vote-subgrid { grid-template-columns: repeat(4, 1fr); }
         .vote-card { flex-direction: column; align-items: flex-start; gap: 8px; }
         .vote-card .card-main { align-self: stretch; }
-        .vote-card .vote-btn { align-self: stretch; }
+        .vote-card .vote-actions { align-self: stretch; }
       }
       .vote-card {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 14px;
+        row-gap: 10px;
         width: 100%;
         text-align: left;
         padding: 16px 16px;
@@ -516,6 +518,80 @@
         color: #5a445f;
         box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
         cursor: default;
+      }
+
+      /* ---- まとめて投票 ----
+         投票ボタンの下（広い画面では右）に、票数を選ぶ小さなボタンを並べる。
+         押すとその票数が一度に入る。上限はその日の残り投票数で、
+         残りより多い選択肢は押せないようにする。 */
+      .vote-card .vote-actions {
+        flex: 1 1 100%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .bulk-row {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .bulk-btn {
+        min-height: 2.25rem;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--accent);
+        background: var(--surface);
+        color: var(--accent-strong);
+        font-size: 0.85rem;
+        font-weight: 800;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .bulk-btn:active { background: var(--accent-soft); }
+      .bulk-btn:disabled {
+        border-color: #ead9e4;
+        color: #5a445f;
+        opacity: 0.55;
+        cursor: default;
+      }
+      .bulk-btn:disabled:active { background: var(--surface); }
+      .detail-bulk-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .detail-bulk-row .bulk-btn {
+        flex: 1;
+        min-height: 2.75rem;
+        padding: 8px 6px;
+        font-size: 0.95rem;
+      }
+
+      /* ---- 投票後のお知らせ（トースト） ---- */
+      .vote-toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(10px);
+        z-index: 120;
+        max-width: calc(100vw - 32px);
+        padding: 11px 22px;
+        border-radius: 999px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: 1.6;
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(43, 26, 32, 0.3);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .vote-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) {
+        .vote-toast { transition: none; }
       }
 
       .quota-box {
@@ -1940,7 +2016,7 @@
 
       <section aria-labelledby="voteHeading">
         <h2 id="voteHeading">投票する</h2>
-        <p class="note">カードの「投票」ボタンを押すと、その場で1票入ります。1日10票まで投票でき、同じキャラに重ねて入れることもできます。キャラ名をタップすると、そのキャラの詳細（これまでの票の増え方や、自分が入れた票数）が見られます。候補は全786人、グループごとに表示しています。</p>
+        <p class="note">カードの「投票」ボタンを押すと、その場で1票入ります。1日10票まで投票でき、同じキャラに重ねて入れることもできます。「×3」「×5」「残り全部」のボタンを押すと、その票数をまとめて一度に入れられます（入れられるのはその日の残り票数までです）。キャラ名をタップすると、そのキャラの詳細（これまでの票の増え方や、自分が入れた票数）が見られます。候補は全786人、グループごとに表示しています。</p>
         <div class="quota-box" id="quotaBox" role="status"></div>
         <div class="vote-grid" id="voteGrid"></div>
         <div class="status-box hidden" id="searchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
@@ -2025,6 +2101,7 @@
               <h3>投票のしかた</h3>
               <p>「みんなのランキング」タブで、推しキャラのカードの「投票」ボタンを押すと、その場で1票入ります。</p>
               <p>投票は1ブラウザにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
+              <p>カードとキャラ詳細にある「×3」「×5」「残り全部」のボタンを押すと、選んだ票数をまとめて一度に入れることができます。入れられるのはその日の残り投票数までで、残りより多いボタンは押せなくなります。「残り全部」は、その日に残っている票をすべてそのキャラに入れます。</p>
               <p>自分の票数や推しレベルは、このブラウザに保存された記録をもとに表示されます。サイトが更新されても引き継がれますが、別のブラウザや端末では別々に数えられます。</p>
               <p>入れた票は取り消しや変更ができません。</p>
             </article>
@@ -2156,6 +2233,8 @@
       <button type="button" class="detail-close" id="detailClose" aria-label="詳細を閉じる">×</button>
       <div class="detail-content" id="detailContent"></div>
     </div>
+
+    <div class="vote-toast" id="voteToast" role="status" aria-live="polite"></div>
 
     <script>
       (function () {
@@ -3512,6 +3591,55 @@
           }
         }
 
+        /* ---- まとめて投票のボタン行 ----
+           「×3」「×5」「残り全部」の3つ。押すとその票数を一度に入れる。
+           上限はその日の残り投票数で、残りより多い選択肢は押せない。
+           variant が "detail" のときは詳細ビュー用に横幅いっぱいの行にする。 */
+        function buildBulkRow(candidate, remain, variant) {
+          var row = document.createElement("div");
+          row.className = variant === "detail" ? "detail-bulk-row" : "bulk-row";
+          var defs = [
+            { label: "×3", n: 3 },
+            { label: "×5", n: 5 },
+            { label: variant === "detail" ? "残り全部（" + remain + "票）" : "残り全部", n: -1 }
+          ];
+          defs.forEach(function (d) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "bulk-btn";
+            b.textContent = voting ? "送信中…" : d.label;
+            if (d.n === -1) {
+              b.disabled = voting || remain <= 0;
+              b.setAttribute("aria-label", candidate + "に残りの票を全部投票する");
+            } else {
+              b.disabled = voting || remain < d.n;
+              b.setAttribute("aria-label", candidate + "に" + d.n + "票まとめて投票する");
+            }
+            (function (cand, def) {
+              b.addEventListener("click", function () {
+                /* 「残り全部」は押した時点の残り票数で数え直す */
+                vote(cand, def.n === -1 ? remainingToday() : def.n);
+              });
+            })(candidate, d);
+            row.appendChild(b);
+          });
+          return row;
+        }
+
+        /* まとめて入れたときなどのお知らせを画面下に短く出す */
+        var voteToastEl = document.getElementById("voteToast");
+        var voteToastTimer = null;
+        function showVoteToast(msg) {
+          if (!voteToastEl) return;
+          voteToastEl.textContent = msg;
+          voteToastEl.classList.add("show");
+          if (voteToastTimer) clearTimeout(voteToastTimer);
+          voteToastTimer = setTimeout(function () {
+            voteToastEl.classList.remove("show");
+            voteToastTimer = null;
+          }, 2800);
+        }
+
         function renderVoteGrid() {
           var remain = remainingToday();
           voteGrid.innerHTML = "";
@@ -3580,9 +3708,14 @@
                 voteBtn.addEventListener("click", function () { vote(cand); });
               })(c);
 
+              var actions = document.createElement("div");
+              actions.className = "vote-actions";
+              actions.appendChild(voteBtn);
+              actions.appendChild(buildBulkRow(c, remain, ""));
+
               card.appendChild(avatar);
               card.appendChild(main);
-              card.appendChild(voteBtn);
+              card.appendChild(actions);
               sub.appendChild(card);
             });
             voteGrid.appendChild(sub);
@@ -3767,38 +3900,56 @@
           });
         }
 
-        /* 投票は1票＝1行のINSERTのみ。取り消し・変更は行わない。 */
-        function postVote(candidate) {
+        /* 投票は1票＝1行。まとめて投票では複数行を1回のPOSTでまとめて送る。
+           取り消し・変更は行わない。 */
+        function postVotes(candidate, n) {
+          var rows = [];
+          for (var i = 0; i < n; i++) {
+            rows.push({ candidate: candidate, voter: getToken() });
+          }
           return fetch(SUPABASE_URL + "/rest/v1/votes", {
             method: "POST",
             headers: sbHeaders(true),
-            body: JSON.stringify({ candidate: candidate, voter: getToken() })
+            body: JSON.stringify(rows)
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
           });
         }
 
-        function vote(candidate) {
+        /* count を省略すると1票。count が残り票数より多い場合は、
+           残り分だけ入れて、そのことをトーストで知らせる。 */
+        function vote(candidate, count) {
           if (voting) return;
-          if (remainingToday() <= 0) return;
+          var remain = remainingToday();
+          if (remain <= 0) return;
+          var requested = (typeof count === "number" && isFinite(count) && count > 0) ? Math.floor(count) : 1;
+          var n = Math.min(requested, remain);
+          var clamped = n < requested;
           var scrollBefore = captureScroll();
           voting = true;
           renderVoteGrid();
           if (detailCandidate) renderDetail();
           restoreScroll(scrollBefore);
-          postVote(candidate).then(function () {
-            counts[candidate] += 1;
-            total += 1;
+          postVotes(candidate, n).then(function () {
+            counts[candidate] += n;
+            total += n;
             var tk = todayKey();
             if (!dailyCounts[candidate]) dailyCounts[candidate] = {};
-            dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + 1;
-            myVotes.push({ candidate: candidate, dateKey: tk });
+            dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + n;
+            for (var i = 0; i < n; i++) {
+              myVotes.push({ candidate: candidate, dateKey: tk });
+            }
             voting = false;
             hideError();
             renderVoteGrid();
             renderRanking();
             if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
+            if (clamped) {
+              showVoteToast("残り投票数が足りないため、残りの" + n + "票だけ入れました");
+            } else if (n > 1) {
+              showVoteToast(splitName(candidate).name + "に" + n + "票まとめて入れました");
+            }
             return fetchVotes(false);
           }).catch(function () {
             voting = false;
@@ -4163,6 +4314,7 @@
             voteBtn.addEventListener("click", function () { vote(cand); });
           })(candidate);
           detailContent.appendChild(voteBtn);
+          detailContent.appendChild(buildBulkRow(candidate, remain, "detail"));
 
           var closeBtn = document.createElement("button");
           closeBtn.type = "button";
