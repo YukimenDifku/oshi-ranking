@@ -3989,6 +3989,17 @@
           return SEARCH_TEXT[c].indexOf(searchQuery) !== -1;
         }
 
+        /* 検索欄の今の入力と、絞り込みに使っている searchQuery を
+           常に一致させる。日本語入力の変換確定（compositionend）が
+           何らかの理由で届かなかったり、確定前に投票・更新などで
+           再描画が走ったりしても、検索欄に見えている文字列と
+           一覧の絞り込みがずれて、関係ないキャラが残ることがない。
+           一覧を描く関数はすべて最初にこれを呼ぶ。 */
+        function syncSearchQuery() {
+          searchQuery = normalizeForSearch(searchInput.value.trim());
+          searchClear.classList.toggle("hidden", searchInput.value === "");
+        }
+
         function splitName(full) {
           var m = full.match(/^(.*)（(.*)）$/);
           if (m) return { name: m[1], work: m[2] };
@@ -4577,6 +4588,14 @@
            上へ戻って見張りが画面に入ればそのときに描かれる。 */
         function appendVoteChunksWhileNear() {
           if (voteLazyPaused || !voteLazySentinel) return;
+          /* 検索欄の入力が変わっているのに一覧が古い絞り込みのままなら、
+             続きを足さずに今の条件で描き直す（古い条件のカードが
+             検索結果に混ざるのを防ぐ）。 */
+          syncSearchQuery();
+          if (voteLazyKey !== searchQuery + "\n" + selectedWork) {
+            renderVoteGrid();
+            return;
+          }
           if (voteGrid.getClientRects().length === 0) return; /* 別タブ表示中 */
           var guard = 0;
           while (voteLazyCursor.g < voteLazyGroups.length && guard < 30) {
@@ -4660,6 +4679,7 @@
         }
 
         function renderVoteGrid() {
+          syncSearchQuery();
           var filterActive = !!(searchQuery || selectedWork);
           var key = searchQuery + "\n" + selectedWork;
           var groups = [];
@@ -4679,6 +4699,10 @@
           }
           /* すでに表示していた人数。投票後の描き直しでも同じ範囲を描く。 */
           var revealed = voteLazyRevealedCount();
+          /* 描き直しの前に見張りの監視を止める。古い見張りへの
+             コールバックが遅れて届いても、前の条件の続きが
+             新しい一覧に足されることはない。 */
+          if (voteLazyObserver) voteLazyObserver.disconnect();
           voteGrid.innerHTML = "";
           voteLazySentinel = null;
           voteLazySubgrid = null;
@@ -4694,6 +4718,7 @@
         }
 
         function renderRanking() {
+          syncSearchQuery();
           totalVotesEl.textContent = total.toLocaleString("ja-JP");
           var sorted = CANDIDATES.slice().sort(function (a, b) {
             if (counts[b] !== counts[a]) return counts[b] - counts[a];
@@ -5407,13 +5432,11 @@
           detailContent.appendChild(closeBtn);
         }
 
-        var searchComposing = false;
         var searchTimer = null;
         function applySearch() {
           /* The search box itself lives outside voteGrid / rankingList and is
              never recreated here, so focus and IME state are preserved. */
-          searchQuery = normalizeForSearch(searchInput.value.trim());
-          searchClear.classList.toggle("hidden", searchInput.value === "");
+          syncSearchQuery();
           renderVoteGrid();
           renderRanking();
         }
@@ -5422,27 +5445,28 @@
         }
         function scheduleSearch() {
           /* Rebuilding the lists on every keystroke makes typing feel
-             janky; debounce the re-render slightly. IME composition is
-             applied on compositionend instead, never mid-conversion. */
+             janky, so debounce the re-render slightly. */
           cancelSearchTimer();
           searchTimer = setTimeout(function () { searchTimer = null; applySearch(); }, 120);
         }
-        searchInput.addEventListener("compositionstart", function () { searchComposing = true; });
+        /* 日本語入力の変換中（未確定）でも絞り込む。以前は変換確定
+           （compositionend）まで待っていたため、確定前に画面を見ると
+           前の条件の一覧が残り、検索欄の文字列と関係ないキャラが
+           表示されているように見えた。検索欄そのものは描き直さない
+           ので、変換中の文字やフォーカスはそのまま保たれる。
+           未確定のかな（例：ないとめあ）でも照合できるよう、
+           normalizeForSearch でひらがな・カタカナをそろえている。 */
+        searchInput.addEventListener("compositionupdate", scheduleSearch);
         searchInput.addEventListener("compositionend", function () {
-          searchComposing = false;
           cancelSearchTimer();
           applySearch();
         });
-        searchInput.addEventListener("input", function (e) {
-          /* While IME composition is in progress, do not re-render the lists:
-             re-rendering mid-conversion can cancel the conversion and reset
-             the IME to alphanumeric mode on Windows. Filter on compositionend
-             (and on non-composing input such as direct alphanumeric typing). */
-          if (searchComposing || e.isComposing) return;
-          scheduleSearch();
+        searchInput.addEventListener("input", scheduleSearch);
+        searchInput.addEventListener("change", function () {
+          cancelSearchTimer();
+          applySearch();
         });
         searchClear.addEventListener("click", function () {
-          searchComposing = false;
           cancelSearchTimer();
           searchInput.value = "";
           applySearch();
@@ -5639,6 +5663,14 @@
         function matchesMySearch(c) {
           if (!mySearchQuery) return true;
           return SEARCH_TEXT[c].indexOf(mySearchQuery) !== -1;
+        }
+
+        /* メインの検索と同じく、検索欄の入力と絞り込み条件を
+           再描画のたびに一致させる（変換確定が届かなくても
+           関係ないキャラが残らないように）。 */
+        function syncMySearchQuery() {
+          mySearchQuery = normalizeForSearch(mySearchInput.value.trim());
+          mySearchClear.classList.toggle("hidden", mySearchInput.value === "");
         }
 
         function visibleMyList() {
@@ -5929,6 +5961,7 @@
         }
 
         function renderMyRanking() {
+          syncMySearchQuery();
           /* Rebuilding the list recreates every rank-jump input. If one
              of them is focused, remember which character it belongs to
              (and the caret position) so focus can be restored after the
@@ -6344,6 +6377,13 @@
           return SEARCH_TEXT[c].indexOf(tierSearchQuery) !== -1;
         }
 
+        /* メインの検索と同じく、検索欄の入力と絞り込み条件を
+           再描画のたびに一致させる。 */
+        function syncTierSearchQuery() {
+          tierSearchQuery = normalizeForSearch(tierSearchInput.value.trim());
+          tierSearchClear.classList.toggle("hidden", tierSearchInput.value === "");
+        }
+
         function setTier(candidate, tier) {
           if (tier) { tierMap[candidate] = tier; } else { delete tierMap[candidate]; }
           saveTierMap();
@@ -6458,6 +6498,7 @@
         }
 
         function renderTierPool() {
+          syncTierSearchQuery();
           tierPool.innerHTML = "";
           var visibleCount = 0;
           GROUPS.forEach(function (g) {
@@ -6555,13 +6596,12 @@
           renderTierListDeleteConfirm(true);
         });
 
-        var tierSearchComposing = false;
         var tierSearchTimer = null;
         function applyTierSearch() {
-          /* Same IME-safe pattern as the other search boxes: the input
-             is static and never recreated, so focus/IME survive. */
-          tierSearchQuery = normalizeForSearch(tierSearchInput.value.trim());
-          tierSearchClear.classList.toggle("hidden", tierSearchInput.value === "");
+          /* Same pattern as the other search boxes: the input is static
+             and never recreated, so focus/IME survive, and filtering
+             follows the input even mid-composition. */
+          syncTierSearchQuery();
           renderTierPool();
         }
         function cancelTierSearchTimer() {
@@ -6571,18 +6611,17 @@
           cancelTierSearchTimer();
           tierSearchTimer = setTimeout(function () { tierSearchTimer = null; applyTierSearch(); }, 120);
         }
-        tierSearchInput.addEventListener("compositionstart", function () { tierSearchComposing = true; });
+        tierSearchInput.addEventListener("compositionupdate", scheduleTierSearch);
         tierSearchInput.addEventListener("compositionend", function () {
-          tierSearchComposing = false;
           cancelTierSearchTimer();
           applyTierSearch();
         });
-        tierSearchInput.addEventListener("input", function (e) {
-          if (tierSearchComposing || e.isComposing) return;
-          scheduleTierSearch();
+        tierSearchInput.addEventListener("input", scheduleTierSearch);
+        tierSearchInput.addEventListener("change", function () {
+          cancelTierSearchTimer();
+          applyTierSearch();
         });
         tierSearchClear.addEventListener("click", function () {
-          tierSearchComposing = false;
           cancelTierSearchTimer();
           tierSearchInput.value = "";
           applyTierSearch();
@@ -7259,13 +7298,12 @@
           renderMyRanking();
         });
 
-        var mySearchComposing = false;
         var mySearchTimer = null;
         function applyMySearch() {
           /* Same as the main search: the input element is static and is
-             never recreated by renderMyRanking(), so focus/IME survive. */
-          mySearchQuery = normalizeForSearch(mySearchInput.value.trim());
-          mySearchClear.classList.toggle("hidden", mySearchInput.value === "");
+             never recreated by renderMyRanking(), so focus/IME survive,
+             and filtering follows the input even mid-composition. */
+          syncMySearchQuery();
           renderMyRanking();
         }
         function cancelMySearchTimer() {
@@ -7275,18 +7313,17 @@
           cancelMySearchTimer();
           mySearchTimer = setTimeout(function () { mySearchTimer = null; applyMySearch(); }, 120);
         }
-        mySearchInput.addEventListener("compositionstart", function () { mySearchComposing = true; });
+        mySearchInput.addEventListener("compositionupdate", scheduleMySearch);
         mySearchInput.addEventListener("compositionend", function () {
-          mySearchComposing = false;
           cancelMySearchTimer();
           applyMySearch();
         });
-        mySearchInput.addEventListener("input", function (e) {
-          if (mySearchComposing || e.isComposing) return;
-          scheduleMySearch();
+        mySearchInput.addEventListener("input", scheduleMySearch);
+        mySearchInput.addEventListener("change", function () {
+          cancelMySearchTimer();
+          applyMySearch();
         });
         mySearchClear.addEventListener("click", function () {
-          mySearchComposing = false;
           cancelMySearchTimer();
           mySearchInput.value = "";
           applyMySearch();
