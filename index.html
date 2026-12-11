@@ -308,6 +308,14 @@
 
       /* ---- vote grid ---- */
       .vote-grid { display: block; }
+      /* 遅延描画の見張り。画面に近づくと続きのカードが追加される */
+      .vote-lazy-sentinel {
+        margin: 26px 0 6px;
+        text-align: center;
+        color: var(--text-sub);
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
       .vote-subgrid {
         display: grid;
         grid-template-columns: 1fr;
@@ -4395,92 +4403,294 @@
           }, 2800);
         }
 
-        function renderVoteGrid() {
+        /* ---- 候補カードの遅延描画 ----
+           候補が1153人いるため、全カードを最初から描くとスマホで重い。
+           検索・作品名絞り込みがないときは先頭の約60人分だけ描き、
+           一覧の下端にある見張り（sentinel）が画面に近づくたびに
+           続きの約60人分を追加描画する。全部スクロールすれば全員出る。
+           絞り込み中は該当分が少ないので全部描く。
+           投票などで描き直すときは、すでに表示した分まで描き直すので
+           スクロール位置は飛ばない。絞り込み条件が変わったときだけ
+           表示範囲を先頭に戻す。 */
+        var VOTE_CHUNK = 60;
+        var voteLazyKey = null;
+        var voteLazyGroups = [];
+        var voteLazyTotal = 0;
+        var voteLazyCursor = { g: 0, m: 0 };
+        var voteLazySubgrid = null;
+        var voteLazySentinel = null;
+        var voteLazyObserver = null;
+        var voteLazyPaused = false;
+        var voteLazySupported = typeof IntersectionObserver === "function";
+
+        function buildVoteCard(c, remain) {
+          var parts = splitName(c);
+          var mine = myCountFor(c);
+          var card = document.createElement("div");
+          card.className = "vote-card";
+          /* アバターと同じ推しレベル段階を、カード全体の枠にも反映する
+             （cardfx1〜7：枠色とグロー中心の控えめな装飾）。 */
+          var ctier = decorTier(oshiLevelInfo(mine.all).level);
+          if (ctier > 0) card.classList.add("cardfx" + ctier);
+          card.setAttribute("data-work", parts.work);
+
+          var avatar = createAvatar(c);
+
+          /* 名前部分は詳細ビューを開くボタン、投票は右の専用ボタン。
+             2つを分けることで、詳細を見たいタップで誤って投票しない。 */
+          var main = document.createElement("button");
+          main.type = "button";
+          main.className = "card-main";
+          main.setAttribute("aria-label", c + "の詳細を見る");
+          var nm = document.createElement("span");
+          nm.className = "cname";
+          nm.textContent = parts.name;
+          var wk = document.createElement("span");
+          wk.className = "cwork";
+          wk.textContent = parts.work;
+          main.appendChild(nm);
+          main.appendChild(wk);
+          if (mine.all > 0) {
+            var my = document.createElement("span");
+            my.className = "cmy";
+            my.appendChild(document.createTextNode("あなたの票：" + mine.all + "票（今日" + mine.today + "票）"));
+            var lvBadge = document.createElement("span");
+            lvBadge.className = "lv-badge";
+            lvBadge.textContent = "Lv." + oshiLevelInfo(mine.all).level;
+            my.appendChild(lvBadge);
+            main.appendChild(my);
+          }
+          (function (cand) {
+            main.addEventListener("click", function () { openDetail(cand); });
+          })(c);
+
+          var voteBtn = document.createElement("button");
+          voteBtn.type = "button";
+          voteBtn.className = "vote-btn";
+          voteBtn.disabled = voting || undoing || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : "投票";
+          voteBtn.setAttribute("aria-label", c + "に投票する");
+          (function (cand) {
+            voteBtn.addEventListener("click", function () { vote(cand); });
+          })(c);
+
+          var actions = document.createElement("div");
+          actions.className = "vote-actions";
+          actions.appendChild(voteBtn);
+          actions.appendChild(buildBulkRow(c, remain, ""));
+          /* 今日このキャラに入れた自分の票があれば取り消しボタンを出す */
+          var undoRow = buildUndoRow(c, "card");
+          if (undoRow) actions.appendChild(undoRow);
+
+          card.appendChild(avatar);
+          card.appendChild(main);
+          card.appendChild(actions);
+          return card;
+        }
+
+        function voteGridInsert(el) {
+          if (voteLazySentinel && voteLazySentinel.parentNode === voteGrid) {
+            voteGrid.insertBefore(el, voteLazySentinel);
+          } else {
+            voteGrid.appendChild(el);
+          }
+        }
+
+        /* カーソル位置から budget 人分だけカードを描いてカーソルを進める。
+           グループの途中で止まったら、続きは同じサブグリッドに入れる。 */
+        function renderVoteChunk(budget) {
           var remain = remainingToday();
-          voteGrid.innerHTML = "";
+          var rendered = 0;
+          while (rendered < budget && voteLazyCursor.g < voteLazyGroups.length) {
+            var grp = voteLazyGroups[voteLazyCursor.g];
+            if (voteLazyCursor.m === 0) {
+              if (grp.label) {
+                var gh = document.createElement("h3");
+                gh.className = "group-heading";
+                gh.textContent = grp.label;
+                voteGridInsert(gh);
+              }
+              voteLazySubgrid = document.createElement("div");
+              voteLazySubgrid.className = "vote-subgrid";
+              voteGridInsert(voteLazySubgrid);
+            }
+            while (rendered < budget && voteLazyCursor.m < grp.members.length) {
+              voteLazySubgrid.appendChild(buildVoteCard(grp.members[voteLazyCursor.m], remain));
+              voteLazyCursor.m += 1;
+              rendered += 1;
+            }
+            if (voteLazyCursor.m >= grp.members.length) {
+              voteLazyCursor.g += 1;
+              voteLazyCursor.m = 0;
+              voteLazySubgrid = null;
+            }
+          }
+          return rendered;
+        }
+
+        function voteLazyRevealedCount() {
+          var n = voteLazyCursor.m;
+          for (var i = 0; i < voteLazyCursor.g && i < voteLazyGroups.length; i++) {
+            n += voteLazyGroups[i].members.length;
+          }
+          return n;
+        }
+
+        /* 見張りの表示と監視を今の状態に合わせる。続きがなければ外す。 */
+        function updateVoteSentinel() {
+          var hasMore = voteLazySupported && voteLazyCursor.g < voteLazyGroups.length;
+          if (!hasMore) {
+            if (voteLazySentinel && voteLazySentinel.parentNode) {
+              voteLazySentinel.parentNode.removeChild(voteLazySentinel);
+            }
+            voteLazySentinel = null;
+            if (voteLazyObserver) voteLazyObserver.disconnect();
+            return;
+          }
+          var isNew = !voteLazySentinel;
+          if (isNew) {
+            voteLazySentinel = document.createElement("div");
+            voteLazySentinel.className = "vote-lazy-sentinel";
+            voteLazySentinel.setAttribute("aria-hidden", "true");
+          }
+          voteLazySentinel.textContent =
+            "スクロールすると続きが表示されます（あと" +
+            (voteLazyTotal - voteLazyRevealedCount()) + "人）";
+          voteGrid.appendChild(voteLazySentinel);
+          if (!voteLazyObserver) {
+            voteLazyObserver = new IntersectionObserver(function (entries) {
+              for (var i = 0; i < entries.length; i++) {
+                if (entries[i].isIntersecting) {
+                  appendVoteChunksWhileNear();
+                  break;
+                }
+              }
+            }, { rootMargin: "0px 0px 800px 0px" });
+          }
+          if (isNew) voteLazyObserver.disconnect();
+          voteLazyObserver.observe(voteLazySentinel);
+        }
+
+        /* 見張りが画面の下800px以内にある間、続きを追加描画する。
+           見張りが画面より上にあるとき（集計ランキングを見ているとき等）は
+           追加しない。追加すると読んでいる場所が下へずれてしまうためで、
+           上へ戻って見張りが画面に入ればそのときに描かれる。 */
+        function appendVoteChunksWhileNear() {
+          if (voteLazyPaused || !voteLazySentinel) return;
+          if (voteGrid.getClientRects().length === 0) return; /* 別タブ表示中 */
+          var guard = 0;
+          while (voteLazyCursor.g < voteLazyGroups.length && guard < 30) {
+            var rect = voteLazySentinel.getBoundingClientRect();
+            if (rect.top > window.innerHeight + 800 || rect.bottom < 0) break;
+            if (renderVoteChunk(VOTE_CHUNK) === 0) break;
+            guard += 1;
+          }
+          updateVoteSentinel();
+        }
+
+        /* 集計ランキングへのジャンプ中は追加描画を止める。
+           途中で追加されるとランキングの位置が下へずれて着地がずれる。
+           再開はジャンプのスクロールが止まってからにし、万一追加が
+           走って着地がずれていたら、もう一度だけ寄せ直す。 */
+        var voteLazySettleTimer = null;
+        function pauseVoteLazy() {
+          voteLazyPaused = true;
+          if (voteLazySettleTimer) {
+            clearInterval(voteLazySettleTimer);
+            voteLazySettleTimer = null;
+          }
+        }
+        function resumeVoteLazy() {
+          voteLazyPaused = false;
+          if (voteLazySettleTimer) {
+            clearInterval(voteLazySettleTimer);
+            voteLazySettleTimer = null;
+          }
+          appendVoteChunksWhileNear();
+        }
+        function resumeVoteLazyWhenSettled(targetEl, retried) {
+          var startY = captureScroll();
+          var lastY = startY;
+          /* ジャンプ開始時点での着地先の座標。ここまで来ているのに
+             要素が画面上端より下にあるなら、追加描画で要素が下へ
+             ずれたということなので寄せ直す。途中で止めた場合は
+             座標が合わないので寄せ直さない。 */
+          var targetDocY = targetEl
+            ? targetEl.getBoundingClientRect().top + startY
+            : 0;
+          var stableTicks = 0;
+          var ticks = 0;
+          if (voteLazySettleTimer) clearInterval(voteLazySettleTimer);
+          voteLazySettleTimer = setInterval(function () {
+            ticks += 1;
+            var y = captureScroll();
+            if (Math.abs(y - startY) > 4 && y < lastY - 2) {
+              /* ジャンプと逆向きにスクロールした＝途中で止めた合図。
+                 追加描画をすぐ再開する。 */
+              clearInterval(voteLazySettleTimer);
+              voteLazySettleTimer = null;
+              resumeVoteLazy();
+              return;
+            }
+            if (Math.abs(y - lastY) < 1) stableTicks += 1;
+            else stableTicks = 0;
+            lastY = y;
+            var moved = Math.abs(y - startY) > 4;
+            if (!((moved && stableTicks >= 6) || ticks >= 60)) return;
+            var rectTop = targetEl ? targetEl.getBoundingClientRect().top : 0;
+            if (targetEl && !retried && ticks < 60 && rectTop > 40 &&
+                y < targetDocY - 80) {
+              /* まだ着地先に届いていない。アニメーションの合間の
+                 一時停止かもしれないので、追加描画を止めたまま
+                 もう少し見守る（途中で止めた場合も上限で再開する）。 */
+              stableTicks = 0;
+              return;
+            }
+            clearInterval(voteLazySettleTimer);
+            voteLazySettleTimer = null;
+            var fellShort = targetEl && !retried && rectTop > 40 &&
+              Math.abs(y - targetDocY) < 80;
+            resumeVoteLazy();
+            if (fellShort) {
+              pauseVoteLazy();
+              targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+              resumeVoteLazyWhenSettled(targetEl, true);
+            }
+          }, 100);
+        }
+
+        function renderVoteGrid() {
+          var filterActive = !!(searchQuery || selectedWork);
+          var key = searchQuery + "\n" + selectedWork;
+          var groups = [];
           var visibleCount = 0;
           GROUPS.forEach(function (g) {
             var members = g.members ? g.members : g.names.map(function (n) { return n + (g.suffix || WT); });
             var visibleMembers = members.filter(matchesSearch);
             if (visibleMembers.length === 0) return;
             visibleCount += visibleMembers.length;
-            if (g.label) {
-              var gh = document.createElement("h3");
-              gh.className = "group-heading";
-              gh.textContent = g.label;
-              voteGrid.appendChild(gh);
-            }
-            var sub = document.createElement("div");
-            sub.className = "vote-subgrid";
-            visibleMembers.forEach(function (c) {
-              var parts = splitName(c);
-              var mine = myCountFor(c);
-              var card = document.createElement("div");
-              card.className = "vote-card";
-              /* アバターと同じ推しレベル段階を、カード全体の枠にも反映する
-                 （cardfx1〜7：枠色とグロー中心の控えめな装飾）。 */
-              var ctier = decorTier(oshiLevelInfo(mine.all).level);
-              if (ctier > 0) card.classList.add("cardfx" + ctier);
-              card.setAttribute("data-work", parts.work);
-
-              var avatar = createAvatar(c);
-
-              /* 名前部分は詳細ビューを開くボタン、投票は右の専用ボタン。
-                 2つを分けることで、詳細を見たいタップで誤って投票しない。 */
-              var main = document.createElement("button");
-              main.type = "button";
-              main.className = "card-main";
-              main.setAttribute("aria-label", c + "の詳細を見る");
-              var nm = document.createElement("span");
-              nm.className = "cname";
-              nm.textContent = parts.name;
-              var wk = document.createElement("span");
-              wk.className = "cwork";
-              wk.textContent = parts.work;
-              main.appendChild(nm);
-              main.appendChild(wk);
-              if (mine.all > 0) {
-                var my = document.createElement("span");
-                my.className = "cmy";
-                my.appendChild(document.createTextNode("あなたの票：" + mine.all + "票（今日" + mine.today + "票）"));
-                var lvBadge = document.createElement("span");
-                lvBadge.className = "lv-badge";
-                lvBadge.textContent = "Lv." + oshiLevelInfo(mine.all).level;
-                my.appendChild(lvBadge);
-                main.appendChild(my);
-              }
-              (function (cand) {
-                main.addEventListener("click", function () { openDetail(cand); });
-              })(c);
-
-              var voteBtn = document.createElement("button");
-              voteBtn.type = "button";
-              voteBtn.className = "vote-btn";
-              voteBtn.disabled = voting || undoing || remain <= 0;
-              voteBtn.textContent = voting ? "送信中…" : "投票";
-              voteBtn.setAttribute("aria-label", c + "に投票する");
-              (function (cand) {
-                voteBtn.addEventListener("click", function () { vote(cand); });
-              })(c);
-
-              var actions = document.createElement("div");
-              actions.className = "vote-actions";
-              actions.appendChild(voteBtn);
-              actions.appendChild(buildBulkRow(c, remain, ""));
-              /* 今日このキャラに入れた自分の票があれば取り消しボタンを出す */
-              var undoRow = buildUndoRow(c, "card");
-              if (undoRow) actions.appendChild(undoRow);
-
-              card.appendChild(avatar);
-              card.appendChild(main);
-              card.appendChild(actions);
-              sub.appendChild(card);
-            });
-            voteGrid.appendChild(sub);
+            groups.push({ label: g.label, members: visibleMembers });
           });
-          searchEmptyBox.classList.toggle("hidden", !((searchQuery || selectedWork) && visibleCount === 0));
+          voteLazyGroups = groups;
+          voteLazyTotal = visibleCount;
+          if (key !== voteLazyKey) {
+            voteLazyKey = key;
+            voteLazyCursor = { g: 0, m: 0 };
+          }
+          /* すでに表示していた人数。投票後の描き直しでも同じ範囲を描く。 */
+          var revealed = voteLazyRevealedCount();
+          voteGrid.innerHTML = "";
+          voteLazySentinel = null;
+          voteLazySubgrid = null;
+          voteLazyCursor = { g: 0, m: 0 };
+          if (filterActive || !voteLazySupported) {
+            renderVoteChunk(visibleCount);
+          } else {
+            renderVoteChunk(Math.max(VOTE_CHUNK, revealed));
+          }
+          updateVoteSentinel();
+          searchEmptyBox.classList.toggle("hidden", !(filterActive && visibleCount === 0));
           renderQuota();
-
         }
 
         function renderRanking() {
@@ -7028,9 +7238,12 @@
           setMenu(false);
           var rankSection = document.getElementById("rankingList");
           if (rankSection) {
+            /* 遅延描画の追加でランキングの位置がずれないよう、ジャンプ中は止める */
+            pauseVoteLazy();
             /* Wait a frame so the just-shown panel is laid out before scrolling. */
             requestAnimationFrame(function () {
               rankSection.scrollIntoView({ behavior: "smooth", block: "start" });
+              resumeVoteLazyWhenSettled(rankSection, false);
             });
           }
         });
