@@ -2113,7 +2113,7 @@
       }
       .detail-close-btn:active { background: #fff0f5; }
 
-      /* ---- ログイン（メールOTP） ---- */
+      /* ---- ログイン（マジックリンク） ---- */
       .auth-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:18px 0 0; padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); }
       .auth-status { color:var(--text-sub); font-size:0.95rem; overflow-wrap:anywhere; }
       .auth-status strong { color:var(--text); }
@@ -2127,7 +2127,6 @@
       .auth-modal p { margin:0 0 14px; color:var(--text-sub); font-size:0.95rem; }
       .auth-field label { display:block; font-weight:700; font-size:0.92rem; margin-bottom:6px; }
       .auth-field input { width:100%; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); }
-      .auth-code-input { text-align:center; letter-spacing:0.4em; font-size:1.4rem !important; font-weight:700; }
       .auth-actions { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
       .auth-actions .auth-btn { width:100%; padding:12px 22px; }
       .auth-msg { margin-top:12px; font-size:0.92rem; color:var(--text-sub); }
@@ -2295,8 +2294,8 @@
             </article>
             <article class="howto-card">
               <h3>ログインのしかた</h3>
-              <p>投票するには、メールアドレスでのログインが必要です。ページ上部の「ログインする」ボタンを押してメールアドレスを入力すると、そのアドレス宛てに6桁のログインコードが届きます。届いたコードを入力すればログイン完了です。パスワードは不要で、初めての方も同じ手順でそのまま登録できます。</p>
-              <p>コードが届かないときは、迷惑メールフォルダを確認するか、「コードを再送信する」を押してください。コードには有効期限があるので、届いたら早めに入力してください。</p>
+              <p>投票するには、メールアドレスでのログインが必要です。ページ上部の「ログインする」ボタンを押してメールアドレスを入力し、「ログイン用リンクを送信する」を押すと、そのアドレス宛てにログイン用のリンクが書かれたメールが届きます。メール内のリンクをタップするとこのサイトに戻ってきて、そのままログインが完了します。パスワードは不要で、初めての方も同じ手順でそのまま登録できます。</p>
+              <p>メールが届かないときは、迷惑メールフォルダを確認するか、「ログイン用リンクを再送信する」を押してください。リンクには有効期限があり、1回だけ使えるので、届いたら早めにタップしてください。ログイン状態はリンクを開いたブラウザに保存されるので、いつも投票するブラウザで開くのがおすすめです。</p>
               <p>ログインしていない間は、ランキングの閲覧はできますが投票ボタンは押せません。ログイン状態はこのブラウザに保存されるので、次に開いたときもそのまま投票できます。別の端末やブラウザでも、同じメールアドレスでログインすれば自分の票・今日の残り投票数・推しレベルが引き継がれます。</p>
             </article>
             <article class="howto-card">
@@ -2462,30 +2461,25 @@
       <button type="button" class="auth-close" id="authClose" aria-label="ログイン画面を閉じる">×</button>
       <h2 id="authTitle">メールアドレスでログイン</h2>
       <div id="authStepEmail">
-        <p>メールアドレスを入力すると、6桁のログインコードが届きます。パスワードは不要です。初めての方も、同じ手順でそのまま登録できます。</p>
+        <p>メールアドレスを入力すると、ログイン用のリンクが書かれたメールが届きます。メール内のリンクをタップするとこのサイトに戻ってきて、ログインが完了します。パスワードは不要です。初めての方も、同じ手順でそのまま登録できます。</p>
         <form id="authEmailForm" novalidate>
           <div class="auth-field">
             <label for="authEmail">メールアドレス</label>
             <input type="email" id="authEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" />
           </div>
           <div class="auth-actions">
-            <button type="submit" class="auth-btn" id="authSendBtn">コードを送信する</button>
+            <button type="submit" class="auth-btn" id="authSendBtn">ログイン用リンクを送信する</button>
           </div>
         </form>
       </div>
-      <div id="authStepCode" class="hidden">
-        <p id="authCodeLead">メールに届いた6桁のコードを入力してください。</p>
-        <form id="authCodeForm" novalidate>
-          <div class="auth-field">
-            <label for="authCode">ログインコード（6桁）</label>
-            <input type="text" id="authCode" class="auth-code-input" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="123456" />
-          </div>
-          <div class="auth-actions">
-            <button type="submit" class="auth-btn" id="authVerifyBtn">ログインする</button>
-            <button type="button" class="auth-btn is-sub" id="authResendBtn">コードを再送信する</button>
-            <button type="button" class="auth-btn is-sub" id="authBackBtn">メールアドレスを変える</button>
-          </div>
-        </form>
+      <div id="authStepSent" class="hidden">
+        <p id="authSentLead">ログイン用リンクを送りました。メールを確認して、メール内のリンクをタップしてください。このサイトに戻ってログインが完了します。</p>
+        <p>届かないときは迷惑メールフォルダも確認してください。リンクには有効期限があるので、届いたら早めにタップしてください。</p>
+        <div class="auth-actions">
+          <button type="button" class="auth-btn is-sub" id="authResendBtn">ログイン用リンクを再送信する</button>
+          <button type="button" class="auth-btn is-sub" id="authBackBtn">メールアドレスを変える</button>
+          <button type="button" class="auth-btn is-sub" id="authDoneBtn">閉じる</button>
+        </div>
       </div>
       <div class="auth-msg hidden" id="authMsg" role="status"></div>
     </div>
@@ -4333,18 +4327,57 @@
           return h;
         }
 
-        /* ---- ログイン（Supabase Auth メールOTP） ----
+        /* ---- ログイン（Supabase Auth マジックリンク） ----
            投票はログイン必須。自分の票・今日の残り・推しレベルは
            votes.voter に入るユーザーID（auth.users.id）で数えるので、
            シークレットモードや別ブラウザでも同じアカウントなら
            同じ人として数えられ、1日10票を超えられない。
            ランキングの閲覧はログインなしでもできる。
-           セッションは localStorage に保存し、期限が近づいたら
+           メール内のリンクから戻ると、URLのハッシュ（#access_token=…）
+           にセッションが入っているので、起動時にそれを受け取って保存し、
+           ハッシュはURLから消す。セッションは localStorage に保存し、
+           期限が近づいたら
            refresh_token で更新する。コメントは従来どおり
            ブラウザのトークンで数える（ログイン不要のまま）。 */
         var LS_AUTH_SESSION = "oshi_ranking_auth_session";
         var authSession = null; /* { access_token, refresh_token, expires_at, user:{id,email} } */
         var authReady = false;
+        /* マジックリンクから戻った直後だけ入る。ハッシュのセッションは
+           このスクリプトが動いた時点で読み取ってURLから消しておき
+           （トークンをアドレスバーやアクセス解析に残さない）、
+           ユーザー情報の取得と保存は initAuth() で行う。
+           リンクが期限切れなどのときは、代わりにエラーが入って戻る。 */
+        var pendingHashSession = null;
+        var pendingHashError = "";
+        (function captureAuthHash() {
+          try {
+            if (!window.location.hash || window.location.hash.length < 2) return;
+            var params = new URLSearchParams(window.location.hash.slice(1));
+            var hasAuth = params.has("access_token") || params.has("error") ||
+              params.has("error_code") || params.has("error_description");
+            if (!hasAuth) return;
+            if (params.get("access_token")) {
+              var expiresAt = parseInt(params.get("expires_at"), 10);
+              var expiresIn = parseInt(params.get("expires_in"), 10);
+              if (isNaN(expiresAt) && !isNaN(expiresIn)) {
+                expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
+              }
+              pendingHashSession = {
+                access_token: params.get("access_token"),
+                refresh_token: params.get("refresh_token") || null,
+                expires_at: isNaN(expiresAt) ? null : expiresAt
+              };
+            } else {
+              pendingHashError = params.get("error_description") || params.get("error") || "error";
+            }
+            ["access_token", "refresh_token", "expires_at", "expires_in",
+             "token_type", "type", "error", "error_code", "error_description"]
+              .forEach(function (k) { params.delete(k); });
+            var rest = params.toString();
+            history.replaceState(null, "",
+              window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+          } catch (e) { /* ignore */ }
+        })();
         function currentUser() {
           return (authSession && authSession.user && authSession.user.id) ? authSession.user : null;
         }
@@ -4393,6 +4426,50 @@
             user: { id: data.user.id, email: data.user.email || "" }
           };
         }
+        /* ハッシュにはユーザーIDやメールアドレスが入っていないので、
+           access_token でユーザー情報を取得してから保存する。
+           取得に失敗したとき（通信エラーや期限切れ直後など）は、
+           トークン自体（JWT）に入っているIDとメールアドレスで代用し、
+           あとの ensureFreshSession() で更新させる。票の記録は
+           サーバー側でもトークンが検証されるので、これで問題ない。 */
+        function userFromAccessToken(token) {
+          try {
+            var part = String(token || "").split(".")[1];
+            if (!part) return null;
+            var b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            var json = decodeURIComponent(atob(b64).split("").map(function (c) {
+              return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(""));
+            var payload = JSON.parse(json);
+            if (payload && payload.sub) {
+              return { id: payload.sub, email: payload.email || "" };
+            }
+          } catch (e) { /* ignore */ }
+          return null;
+        }
+        function completeHashLogin() {
+          if (!pendingHashSession) return Promise.resolve(null);
+          var pending = pendingHashSession;
+          pendingHashSession = null;
+          return fetch(SUPABASE_URL + "/auth/v1/user", {
+            headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + pending.access_token }
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).catch(function () {
+            return userFromAccessToken(pending.access_token);
+          }).then(function (user) {
+            if (!user || !user.id) return false;
+            saveAuthSession({
+              access_token: pending.access_token,
+              refresh_token: pending.refresh_token,
+              expires_at: pending.expires_at,
+              user: { id: user.id, email: user.email || "" }
+            });
+            return true;
+          }).catch(function () { return false; });
+        }
         /* セッションが期限切れ間近なら refresh_token で更新する。
            更新に失敗したらログアウト状態にする。 */
         function ensureFreshSession() {
@@ -4411,9 +4488,21 @@
         }
         function initAuth() {
           authSession = loadAuthSession();
-          return ensureFreshSession().then(function () {
-            authReady = true;
-            renderAuthBar();
+          var hashError = pendingHashError;
+          pendingHashError = "";
+          return completeHashLogin().then(function (hashResult) {
+            return ensureFreshSession().then(function () {
+              authReady = true;
+              renderAuthBar();
+              if (hashResult === true && currentUser()) {
+                showVoteToast("ログインしました。投票できます");
+              } else if ((hashResult === false || hashError) && !currentUser()) {
+                /* 期限切れ・使用済みのリンクで戻ってきたときは、
+                   そのまま再送信できるようログイン画面を開いて知らせる */
+                openAuthModal();
+                showAuthMsg("ログイン用リンクの有効期限が切れているか、すでに使われています。もう一度メールアドレスを入力して、ログイン用リンクを送信してください。", true);
+              }
+            });
           });
         }
 
@@ -4424,15 +4513,14 @@
         var authModal = document.getElementById("authModal");
         var authCloseBtn = document.getElementById("authClose");
         var authStepEmail = document.getElementById("authStepEmail");
-        var authStepCode = document.getElementById("authStepCode");
+        var authStepSent = document.getElementById("authStepSent");
         var authEmailInput = document.getElementById("authEmail");
-        var authCodeInput = document.getElementById("authCode");
-        var authCodeLead = document.getElementById("authCodeLead");
+        var authSentLead = document.getElementById("authSentLead");
         var authMsg = document.getElementById("authMsg");
         var authSendBtn = document.getElementById("authSendBtn");
-        var authVerifyBtn = document.getElementById("authVerifyBtn");
         var authResendBtn = document.getElementById("authResendBtn");
         var authBackBtn = document.getElementById("authBackBtn");
+        var authDoneBtn = document.getElementById("authDoneBtn");
         var authPendingEmail = "";
         var authBusy = false;
 
@@ -4460,13 +4548,13 @@
         function setAuthBusy(busy) {
           authBusy = busy;
           authSendBtn.disabled = busy;
-          authVerifyBtn.disabled = busy;
           authResendBtn.disabled = busy;
           authBackBtn.disabled = busy;
+          authDoneBtn.disabled = busy;
         }
         function openAuthModal() {
           authStepEmail.classList.remove("hidden");
-          authStepCode.classList.add("hidden");
+          authStepSent.classList.add("hidden");
           showAuthMsg("", false);
           authOverlay.classList.remove("hidden");
           authModal.classList.remove("hidden");
@@ -4480,83 +4568,65 @@
         }
         function authErrorText(err, fallback) {
           var msg = err && err.data ? String(err.data.msg || err.data.message || err.data.error_description || "") : "";
-          if (err && err.status === 429) return "送信回数が多すぎます。少し待ってからもう一度お試しください。";
-          if (/invalid|expired|otp|token/i.test(msg)) return "コードが違うか、有効期限が切れています。最新のコードを入力するか、再送信してください。";
-          if (/email/i.test(msg)) return "メールアドレスを確認してもう一度お試しください。";
+          if ((err && err.status === 429) || /rate limit|too many/i.test(msg)) return "送信回数が多すぎます。少し待ってからもう一度お試しください。";
+          if (/invalid.*email|email.*invalid|unable to validate email/i.test(msg)) return "メールアドレスを確認してもう一度お試しください。";
           return fallback;
         }
-        function sendAuthCode(email) {
-          return authFetch("/auth/v1/otp", { email: email, create_user: true });
+        /* リンクをタップしたあとの戻り先は、今開いているページ自身
+           （クエリとハッシュは付けない）。Supabase側で許可されていない
+           戻り先の場合は、Supabaseに設定されたサイトURLへ戻る。 */
+        function magicLinkRedirectUrl() {
+          try {
+            if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+              return window.location.origin + window.location.pathname;
+            }
+          } catch (e) { /* ignore */ }
+          return "";
+        }
+        function sendMagicLink(email) {
+          var redirect = magicLinkRedirectUrl();
+          var path = "/auth/v1/otp" + (redirect ? "?redirect_to=" + encodeURIComponent(redirect) : "");
+          return authFetch(path, { email: email, create_user: true });
         }
         document.getElementById("authEmailForm").addEventListener("submit", function (ev) {
           ev.preventDefault();
           if (authBusy) return;
           var email = authEmailInput.value.replace(/^\s+|\s+$/g, "");
-          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             showAuthMsg("メールアドレスの形式を確認してください。", true);
             return;
           }
           setAuthBusy(true);
           authSendBtn.textContent = "送信中…";
-          sendAuthCode(email).then(function () {
+          sendMagicLink(email).then(function () {
             authPendingEmail = email;
-            authCodeLead.textContent = email + " に6桁のコードを送りました。メールを確認して入力してください（届かないときは迷惑メールフォルダも確認してください）。";
+            authSentLead.textContent = email + " にログイン用リンクを送りました。メールを確認して、メール内のリンクをタップしてください。このサイトに戻ってログインが完了します。";
             authStepEmail.classList.add("hidden");
-            authStepCode.classList.remove("hidden");
-            authCodeInput.value = "";
+            authStepSent.classList.remove("hidden");
             showAuthMsg("", false);
-            try { authCodeInput.focus({ preventScroll: true }); } catch (e) { authCodeInput.focus(); }
           }).catch(function (err) {
-            showAuthMsg(authErrorText(err, "コードの送信に失敗しました。通信環境を確認してもう一度お試しください。"), true);
+            showAuthMsg(authErrorText(err, "ログイン用リンクの送信に失敗しました。通信環境を確認してもう一度お試しください。"), true);
           }).then(function () {
             setAuthBusy(false);
-            authSendBtn.textContent = "コードを送信する";
-          });
-        });
-        document.getElementById("authCodeForm").addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          if (authBusy) return;
-          var code = authCodeInput.value.replace(/[^0-9]/g, "");
-          if (code.length !== 6) {
-            showAuthMsg("6桁のコードを入力してください。", true);
-            return;
-          }
-          setAuthBusy(true);
-          authVerifyBtn.textContent = "確認中…";
-          authFetch("/auth/v1/verify", { type: "email", email: authPendingEmail, token: code }).then(function (data) {
-            var sess = sessionFromAuthResponse(data);
-            if (!sess) throw new Error("no session");
-            saveAuthSession(sess);
-            authReady = true;
-            renderAuthBar();
-            closeAuthModal();
-            myVotes = [];
-            myVotesLoaded = false;
-            undoConfirm = null;
-            showVoteToast("ログインしました。投票できます");
-            fetchVotes(false);
-          }).catch(function (err) {
-            showAuthMsg(authErrorText(err, "ログインに失敗しました。コードを確認してもう一度お試しください。"), true);
-          }).then(function () {
-            setAuthBusy(false);
-            authVerifyBtn.textContent = "ログインする";
+            authSendBtn.textContent = "ログイン用リンクを送信する";
           });
         });
         authResendBtn.addEventListener("click", function () {
           if (authBusy || !authPendingEmail) return;
           setAuthBusy(true);
-          sendAuthCode(authPendingEmail).then(function () {
-            showAuthMsg("コードを再送信しました。最新のコードを入力してください。", false);
+          sendMagicLink(authPendingEmail).then(function () {
+            showAuthMsg("ログイン用リンクを再送信しました。最新のメールのリンクをタップしてください。", false);
           }).catch(function (err) {
-            showAuthMsg(authErrorText(err, "コードの再送信に失敗しました。少し待ってからもう一度お試しください。"), true);
+            showAuthMsg(authErrorText(err, "ログイン用リンクの再送信に失敗しました。少し待ってからもう一度お試しください。"), true);
           }).then(function () { setAuthBusy(false); });
         });
         authBackBtn.addEventListener("click", function () {
-          authStepCode.classList.add("hidden");
+          authStepSent.classList.add("hidden");
           authStepEmail.classList.remove("hidden");
           showAuthMsg("", false);
           try { authEmailInput.focus({ preventScroll: true }); } catch (e) { authEmailInput.focus(); }
         });
+        authDoneBtn.addEventListener("click", closeAuthModal);
         authLoginBtn.addEventListener("click", openAuthModal);
         authCloseBtn.addEventListener("click", closeAuthModal);
         authOverlay.addEventListener("click", closeAuthModal);
