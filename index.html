@@ -1795,6 +1795,137 @@
         line-height: 1.6;
       }
       .admin-delete-status:empty { display: none; }
+      /* ---- today's breakdown (only shown in admin mode) ---- */
+      .admin-breakdown {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      @media (min-width: 720px) {
+        .admin-breakdown { grid-template-columns: 1fr 1fr; }
+      }
+      .admin-breakdown-col {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        min-width: 0;
+      }
+      .admin-breakdown-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .admin-breakdown-note {
+        margin: 4px 0 0;
+        font-size: 0.82rem;
+        color: var(--text-sub);
+        line-height: 1.55;
+      }
+      .admin-breakdown-list {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+      }
+      .admin-breakdown-item {
+        padding: 9px 0;
+        border-top: 1px solid var(--border);
+      }
+      .admin-breakdown-item:first-child { border-top: none; padding-top: 2px; }
+      .admin-breakdown-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .admin-breakdown-main {
+        flex: 1 1 9em;
+        min-width: 0;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .admin-breakdown-sub {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-sub);
+        overflow-wrap: anywhere;
+      }
+      .admin-breakdown-count {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--accent-strong);
+        white-space: nowrap;
+      }
+      .admin-partial-delete-btn {
+        min-height: 2.5rem;
+        padding: 5px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--error-text);
+        background: var(--error-bg);
+        color: var(--error-text);
+        font-size: 0.88rem;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .admin-partial-delete-btn:active { background: var(--error-text); color: var(--surface); }
+      .admin-partial-delete-btn:disabled { opacity: 0.55; cursor: wait; }
+      .admin-partial-confirm {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--error-bg);
+        border: 1px solid var(--error-text);
+      }
+      .admin-partial-confirm-text {
+        flex: 1 1 100%;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+      }
+      .admin-partial-confirm-btn {
+        min-height: 2.5rem;
+        padding: 5px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--error-text);
+        background: var(--error-text);
+        color: var(--surface);
+        font-size: 0.9rem;
+        font-weight: 800;
+      }
+      .admin-partial-confirm-btn:disabled { opacity: 0.55; cursor: wait; }
+      .admin-partial-cancel-btn {
+        min-height: 2.5rem;
+        padding: 5px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-sub);
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .admin-partial-cancel-btn:disabled { opacity: 0.55; cursor: wait; }
+      .admin-partial-status {
+        display: block;
+        margin-top: 10px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .admin-partial-status:empty { display: none; }
       @media (max-width: 640px) {
         .tabs {
           gap: 4px;
@@ -2327,6 +2458,19 @@
           </div>
         </div>
         <p class="admin-stats-note" id="adminStatsNote" role="status"></p>
+        <div class="admin-breakdown">
+          <div class="admin-breakdown-col">
+            <h3 class="admin-breakdown-title">今日の投票者ごと</h3>
+            <p class="admin-breakdown-note">怪しい投票者の今日の票だけを消せます。</p>
+            <ul class="admin-breakdown-list" id="adminVoterList"></ul>
+          </div>
+          <div class="admin-breakdown-col">
+            <h3 class="admin-breakdown-title">今日票が入ったキャラごと</h3>
+            <p class="admin-breakdown-note">そのキャラに今日入った票だけを消せます。</p>
+            <ul class="admin-breakdown-list" id="adminCharacterList"></ul>
+          </div>
+        </div>
+        <span class="admin-partial-status" id="adminPartialStatus" role="status"></span>
         <div class="admin-delete-today-row">
           <button type="button" class="admin-delete-today-btn" id="adminDeleteTodayBtn">今日の票を全部消す</button>
           <div class="admin-delete-confirm hidden" id="adminDeleteConfirm" role="alertdialog" aria-label="今日の票を全部消す確認">
@@ -7005,6 +7149,19 @@
         var adminDeleteStatus = document.getElementById("adminDeleteStatus");
         var adminDeleteTodayBusy = false;
         var adminStatsSeq = 0;
+        var adminVoterListEl = document.getElementById("adminVoterList");
+        var adminCharacterListEl = document.getElementById("adminCharacterList");
+        var adminPartialStatus = document.getElementById("adminPartialStatus");
+        /* 今日の内訳（管理モード専用）。統計の取得時に作り直す。
+           adminTodayVoters: [{ voter, count, mainCandidate, mainCount }]
+           （voter が null の行は投票者不明の票）
+           adminTodayCharacters: [{ candidate, count }] */
+        var adminTodayVoters = [];
+        var adminTodayCharacters = [];
+        /* 削除の確認中は { type: "voter" | "character", key } を持つ。 */
+        var adminPartialConfirming = null;
+        var adminPartialBusy = false;
+        var adminBreakdownLoaded = false;
 
         /* Admin mode is entered only via the admin-only link: when the
            page is opened with ?kanri=<code> (or #kanri=<code>), store
@@ -7068,6 +7225,239 @@
           if (statTotalVotesEl) statTotalVotesEl.textContent = "―";
           if (adminStatsNote) adminStatsNote.textContent = "";
           if (adminStatsRefreshBtn) adminStatsRefreshBtn.disabled = false;
+          adminTodayVoters = [];
+          adminTodayCharacters = [];
+          adminPartialConfirming = null;
+          adminPartialBusy = false;
+          adminBreakdownLoaded = false;
+          if (adminPartialStatus) adminPartialStatus.textContent = "";
+          renderAdminBreakdown();
+        }
+        function shortVoterId(voter) {
+          var s = String(voter || "");
+          return s.length > 8 ? s.slice(0, 8) + "…" : s;
+        }
+        /* 今日の内訳一覧を描く。確認中の行には、その場に確認ボックスを出す。
+           文字列はすべて textContent で入れる（キャラ名などを HTML として
+           解釈させない）。 */
+        function renderAdminBreakdown() {
+          if (!adminVoterListEl || !adminCharacterListEl) return;
+          adminVoterListEl.textContent = "";
+          adminCharacterListEl.textContent = "";
+          if (!adminTodayVoters.length) {
+            adminVoterListEl.appendChild(buildAdminBreakdownEmpty(adminBreakdownLoaded ? "今日の投票はまだありません。" : "読み込み中…"));
+          } else {
+            adminTodayVoters.forEach(function (entry) {
+              adminVoterListEl.appendChild(buildAdminVoterItem(entry));
+            });
+          }
+          if (!adminTodayCharacters.length) {
+            adminCharacterListEl.appendChild(buildAdminBreakdownEmpty(adminBreakdownLoaded ? "今日票が入ったキャラはまだいません。" : "読み込み中…"));
+          } else {
+            adminTodayCharacters.forEach(function (entry) {
+              adminCharacterListEl.appendChild(buildAdminCharacterItem(entry));
+            });
+          }
+        }
+        function buildAdminBreakdownEmpty(text) {
+          var li = document.createElement("li");
+          li.className = "admin-breakdown-item";
+          var span = document.createElement("span");
+          span.className = "admin-breakdown-main";
+          span.textContent = text;
+          li.appendChild(span);
+          return li;
+        }
+        function buildAdminBreakdownRow(mainText, subText, count) {
+          var row = document.createElement("div");
+          row.className = "admin-breakdown-row";
+          var main = document.createElement("span");
+          main.className = "admin-breakdown-main";
+          main.textContent = mainText;
+          if (subText) {
+            var sub = document.createElement("span");
+            sub.className = "admin-breakdown-sub";
+            sub.textContent = subText;
+            main.appendChild(sub);
+          }
+          row.appendChild(main);
+          var countEl = document.createElement("span");
+          countEl.className = "admin-breakdown-count";
+          countEl.textContent = count.toLocaleString("ja-JP") + "票";
+          row.appendChild(countEl);
+          return row;
+        }
+        function buildAdminPartialDeleteBtn(label, onClick) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "admin-partial-delete-btn";
+          btn.textContent = "消す";
+          btn.setAttribute("aria-label", label);
+          btn.disabled = adminPartialBusy;
+          btn.addEventListener("click", onClick);
+          return btn;
+        }
+        function buildAdminPartialConfirm(confirmText, onConfirm) {
+          var box = document.createElement("div");
+          box.className = "admin-partial-confirm";
+          box.setAttribute("role", "alertdialog");
+          box.setAttribute("aria-label", "今日の票を消す確認");
+          var text = document.createElement("span");
+          text.className = "admin-partial-confirm-text";
+          text.textContent = confirmText;
+          box.appendChild(text);
+          var confirmBtn = document.createElement("button");
+          confirmBtn.type = "button";
+          confirmBtn.className = "admin-partial-confirm-btn";
+          confirmBtn.textContent = adminPartialBusy ? "削除中…" : "消す";
+          confirmBtn.disabled = adminPartialBusy;
+          confirmBtn.addEventListener("click", onConfirm);
+          box.appendChild(confirmBtn);
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "admin-partial-cancel-btn";
+          cancelBtn.textContent = "やめる";
+          cancelBtn.disabled = adminPartialBusy;
+          cancelBtn.addEventListener("click", function () {
+            if (adminPartialBusy) return;
+            adminPartialConfirming = null;
+            renderAdminBreakdown();
+          });
+          box.appendChild(cancelBtn);
+          return box;
+        }
+        function buildAdminVoterItem(entry) {
+          var li = document.createElement("li");
+          li.className = "admin-breakdown-item";
+          var isUnknown = !entry.voter;
+          var isSelf = !isUnknown && entry.voter === getToken();
+          var mainText = isUnknown
+            ? "投票者不明"
+            : "投票者 " + shortVoterId(entry.voter) + (isSelf ? "（自分）" : "");
+          var subText = entry.mainCandidate
+            ? "主に投票：" + splitName(entry.mainCandidate).name +
+              "（" + entry.mainCount.toLocaleString("ja-JP") + "票）"
+            : "";
+          var row = buildAdminBreakdownRow(mainText, subText, entry.count);
+          li.appendChild(row);
+          if (isUnknown) {
+            var note = document.createElement("span");
+            note.className = "admin-breakdown-sub";
+            note.textContent = "投票者が記録されていない票です。キャラごとの削除で消せます。";
+            li.appendChild(note);
+            return li;
+          }
+          var confirming = adminPartialConfirming &&
+            adminPartialConfirming.type === "voter" &&
+            adminPartialConfirming.key === entry.voter;
+          if (confirming) {
+            li.appendChild(buildAdminPartialConfirm(
+              "投票者 " + shortVoterId(entry.voter) + " が今日入れた" +
+                entry.count.toLocaleString("ja-JP") + "票をすべて削除しますか？この操作は元に戻せません。",
+              function () { deleteAdminPartial("voter", entry); }
+            ));
+          } else {
+            row.appendChild(buildAdminPartialDeleteBtn(
+              "投票者 " + shortVoterId(entry.voter) + " の今日の票を消す",
+              function () {
+                if (!isAdminMode() || adminPartialBusy) return;
+                if (adminPartialStatus) adminPartialStatus.textContent = "";
+                adminPartialConfirming = { type: "voter", key: entry.voter };
+                renderAdminBreakdown();
+                focusAdminPartialCancel();
+              }
+            ));
+          }
+          return li;
+        }
+        function buildAdminCharacterItem(entry) {
+          var li = document.createElement("li");
+          li.className = "admin-breakdown-item";
+          var parts = splitName(entry.candidate);
+          var row = buildAdminBreakdownRow(parts.name, parts.work, entry.count);
+          li.appendChild(row);
+          var confirming = adminPartialConfirming &&
+            adminPartialConfirming.type === "character" &&
+            adminPartialConfirming.key === entry.candidate;
+          if (confirming) {
+            li.appendChild(buildAdminPartialConfirm(
+              parts.name + " に今日入った" + entry.count.toLocaleString("ja-JP") +
+                "票をすべて削除しますか？この操作は元に戻せません。",
+              function () { deleteAdminPartial("character", entry); }
+            ));
+          } else {
+            row.appendChild(buildAdminPartialDeleteBtn(
+              parts.name + " に今日入った票を消す",
+              function () {
+                if (!isAdminMode() || adminPartialBusy) return;
+                if (adminPartialStatus) adminPartialStatus.textContent = "";
+                adminPartialConfirming = { type: "character", key: entry.candidate };
+                renderAdminBreakdown();
+                focusAdminPartialCancel();
+              }
+            ));
+          }
+          return li;
+        }
+        function focusAdminPartialCancel() {
+          var btn = adminStatsEl
+            ? adminStatsEl.querySelector(".admin-partial-cancel-btn")
+            : null;
+          if (!btn) return;
+          try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+        }
+        /* 怪しい票だけ消す（管理モード専用）：
+           投票者ごとは RPC admin_delete_voter_today に target_voter、
+           キャラごとは RPC admin_delete_character_today に
+           target_candidate を渡し、その分の今日の票だけを削除する。
+           削除後は投票データを取り直すので、統計・内訳・ランキングが
+           最新になる。 */
+        function deleteAdminPartial(type, entry) {
+          if (!isAdminMode() || adminPartialBusy) return;
+          adminPartialBusy = true;
+          if (adminPartialStatus) adminPartialStatus.textContent = "";
+          renderAdminBreakdown();
+          var rpc = type === "voter"
+            ? "admin_delete_voter_today"
+            : "admin_delete_character_today";
+          var body = { admin_pass: getAdminPass() };
+          if (type === "voter") body.target_voter = entry.voter;
+          else body.target_candidate = entry.candidate;
+          fetch(SUPABASE_URL + "/rest/v1/rpc/" + rpc, {
+            method: "POST",
+            headers: sbHeaders(true),
+            body: JSON.stringify(body)
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json().catch(function () { return null; });
+          }).then(function (result) {
+            var n = (typeof result === "number") ? result : parseInt(result, 10);
+            adminPartialBusy = false;
+            adminPartialConfirming = null;
+            var label = type === "voter"
+              ? "投票者 " + shortVoterId(entry.voter)
+              : splitName(entry.candidate).name;
+            if (adminPartialStatus) {
+              if (!isNaN(n) && n > 0) {
+                adminPartialStatus.textContent = label + " の今日の票を" +
+                  n.toLocaleString("ja-JP") + "票消しました。";
+              } else if (n === 0) {
+                adminPartialStatus.textContent = label + " の今日の票はありませんでした（0票）。";
+              } else {
+                adminPartialStatus.textContent = label + " の今日の票を消しました。";
+              }
+            }
+            /* 統計・内訳とランキングを最新に読み直す（fetchVotes が
+               管理モード中の統計の再取得も行う）。 */
+            fetchVotes(false);
+          }).catch(function () {
+            /* 確認ボックスは残して再試行できるようにする */
+            adminPartialBusy = false;
+            renderAdminBreakdown();
+            if (adminPartialStatus) {
+              adminPartialStatus.textContent = "削除に失敗しました。通信環境を確認してもう一度お試しください。";
+            }
+          });
         }
         function refreshAdminStats() {
           if (!isAdminMode() || !adminStatsEl) return;
@@ -7076,7 +7466,7 @@
           if (adminStatsNote && statTotalVotesEl && statTotalVotesEl.textContent === "―") {
             adminStatsNote.textContent = "読み込み中…";
           }
-          fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=voter,created_at&order=id.asc").then(function (rows) {
+          fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=voter,candidate,created_at&order=id.asc").then(function (rows) {
             if (seq !== adminStatsSeq || !isAdminMode()) return;
             var tk = todayKey();
             var todayVoters = {};
@@ -7084,6 +7474,12 @@
             var todayVotes = 0;
             var totalVotes = 0;
             var unknownVotes = 0;
+            /* 今日の内訳：投票者ごと（主に投票したキャラ付き）と
+               キャラごと。投票者不明の今日の票は voter が null の
+               まとまりとして数える。 */
+            var voterMap = {};
+            var unknownToday = { voter: null, count: 0, chars: {} };
+            var characterMap = {};
             rows.forEach(function (r) {
               if (!r) return;
               totalVotes += 1;
@@ -7095,7 +7491,52 @@
               } else {
                 unknownVotes += 1;
               }
+              if (isToday) {
+                var vEntry;
+                if (r.voter) {
+                  vEntry = voterMap[r.voter] ||
+                    (voterMap[r.voter] = { voter: r.voter, count: 0, chars: {} });
+                } else {
+                  vEntry = unknownToday;
+                }
+                vEntry.count += 1;
+                if (r.candidate) {
+                  vEntry.chars[r.candidate] = (vEntry.chars[r.candidate] || 0) + 1;
+                  characterMap[r.candidate] = (characterMap[r.candidate] || 0) + 1;
+                }
+              }
             });
+            var voterEntries = Object.keys(voterMap).map(function (v) { return voterMap[v]; });
+            if (unknownToday.count > 0) voterEntries.push(unknownToday);
+            voterEntries.forEach(function (entry) {
+              var mainCandidate = null;
+              var mainCount = 0;
+              Object.keys(entry.chars).forEach(function (c) {
+                if (entry.chars[c] > mainCount) {
+                  mainCandidate = c;
+                  mainCount = entry.chars[c];
+                }
+              });
+              entry.mainCandidate = mainCandidate;
+              entry.mainCount = mainCount;
+              delete entry.chars;
+            });
+            voterEntries.sort(function (a, b) {
+              if (b.count !== a.count) return b.count - a.count;
+              return String(a.voter || "") < String(b.voter || "") ? -1 : 1;
+            });
+            adminTodayVoters = voterEntries;
+            adminTodayCharacters = Object.keys(characterMap).map(function (c) {
+              return { candidate: c, count: characterMap[c] };
+            }).sort(function (a, b) {
+              if (b.count !== a.count) return b.count - a.count;
+              return a.candidate < b.candidate ? -1 : 1;
+            });
+            /* 一覧が新しくなったら、古い行への確認は閉じる
+               （削除中はそのまま）。 */
+            if (!adminPartialBusy) adminPartialConfirming = null;
+            adminBreakdownLoaded = true;
+            renderAdminBreakdown();
             var todayVoterCount = Object.keys(todayVoters).length;
             var totalVoterCount = Object.keys(allVoters).length;
             statTodayVotersEl.textContent = todayVoterCount.toLocaleString("ja-JP");
@@ -7182,7 +7623,13 @@
           });
         }
         document.addEventListener("keydown", function (e) {
-          if (e.key !== "Escape" || adminDeleteTodayBusy) return;
+          if (e.key !== "Escape") return;
+          if (adminPartialConfirming && !adminPartialBusy) {
+            adminPartialConfirming = null;
+            renderAdminBreakdown();
+            return;
+          }
+          if (adminDeleteTodayBusy) return;
           if (!adminDeleteConfirm || adminDeleteConfirm.classList.contains("hidden")) return;
           resetAdminDeleteTodayUI();
         });
