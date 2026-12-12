@@ -2113,6 +2113,27 @@
       }
       .detail-close-btn:active { background: #fff0f5; }
 
+      /* ---- ログイン（メールOTP） ---- */
+      .auth-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:18px 0 0; padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); }
+      .auth-status { color:var(--text-sub); font-size:0.95rem; overflow-wrap:anywhere; }
+      .auth-status strong { color:var(--text); }
+      .auth-btn { padding:9px 22px; border-radius:999px; border:none; background:var(--accent); color:#fff; font-size:0.95rem; font-weight:700; }
+      .auth-btn:active { background:var(--accent-strong); }
+      .auth-btn:disabled { opacity:0.55; cursor:wait; }
+      .auth-btn.is-sub { background:var(--surface); color:var(--text-sub); border:1px solid var(--border); }
+      .auth-overlay { position:fixed; inset:0; background:rgba(43,26,32,0.45); z-index:60; }
+      .auth-modal { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw,420px); max-height:90vh; overflow:auto; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:18px; box-shadow:0 12px 40px rgba(0,0,0,0.25); padding:24px 22px; }
+      .auth-modal h2 { margin:0 0 8px; font-size:1.25rem; }
+      .auth-modal p { margin:0 0 14px; color:var(--text-sub); font-size:0.95rem; }
+      .auth-field label { display:block; font-weight:700; font-size:0.92rem; margin-bottom:6px; }
+      .auth-field input { width:100%; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); }
+      .auth-code-input { text-align:center; letter-spacing:0.4em; font-size:1.4rem !important; font-weight:700; }
+      .auth-actions { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+      .auth-actions .auth-btn { width:100%; padding:12px 22px; }
+      .auth-msg { margin-top:12px; font-size:0.92rem; color:var(--text-sub); }
+      .auth-msg.error { color:var(--error-text); }
+      .auth-close { position:absolute; top:8px; right:12px; border:none; background:none; color:var(--text-sub); font-size:1.5rem; line-height:1; min-height:2.75rem; min-width:2.75rem; }
+
       footer {
         margin-top: 44px;
         text-align: center;
@@ -2153,8 +2174,14 @@
     <div class="wrap">
       <header class="page-head">
         <h1>推しキャラ<span class="heart">♥</span>ランキング</h1>
-        <p class="lead">好きなキャラに投票して応援しよう。1日10票まで、同じキャラに重ねて投票もできます。みんなの投票がそのままランキングに反映されます。</p>
+        <p class="lead">好きなキャラに投票して応援しよう。1日10票まで、同じキャラに重ねて投票もできます。みんなの投票がそのままランキングに反映されます。投票にはメールアドレスでのログインが必要です（ランキングの閲覧はログインなしでもできます）。</p>
       </header>
+
+      <div class="auth-bar" id="authBar">
+        <span class="auth-status" id="authStatus" role="status">ログイン状態を確認中…</span>
+        <button type="button" class="auth-btn hidden" id="authLoginBtn">ログインする</button>
+        <button type="button" class="auth-btn is-sub hidden" id="authLogoutBtn">ログアウト</button>
+      </div>
 
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
         <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll"><span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">みんなのランキング</span></button>
@@ -2189,7 +2216,7 @@
         <div class="quota-box" id="quotaBox" role="status"></div>
         <div class="vote-grid" id="voteGrid"></div>
         <div class="status-box hidden" id="searchEmptyBox">検索に一致するキャラが見つかりませんでした。</div>
-        <p class="fine-print">※ 投票は1ブラウザにつき1日10票までです。今日入れた自分の票だけ、カードやキャラ詳細から取り消せます（残り投票数が戻ります）。日付が変わると、また10票まで投票できます。</p>
+        <p class="fine-print">※ 投票にはログインが必要です。投票は1アカウントにつき1日10票までです。今日入れた自分の票だけ、カードやキャラ詳細から取り消せます（残り投票数が戻ります）。日付が変わると、また10票まで投票できます。</p>
       </section>
 
       <section aria-labelledby="rankHeading">
@@ -2267,11 +2294,17 @@
               <p>候補は全1153人です。アニメやゲームなど、いろいろな作品のキャラクターが作品ごとにグループ分けされて並んでいます。</p>
             </article>
             <article class="howto-card">
+              <h3>ログインのしかた</h3>
+              <p>投票するには、メールアドレスでのログインが必要です。ページ上部の「ログインする」ボタンを押してメールアドレスを入力すると、そのアドレス宛てに6桁のログインコードが届きます。届いたコードを入力すればログイン完了です。パスワードは不要で、初めての方も同じ手順でそのまま登録できます。</p>
+              <p>コードが届かないときは、迷惑メールフォルダを確認するか、「コードを再送信する」を押してください。コードには有効期限があるので、届いたら早めに入力してください。</p>
+              <p>ログインしていない間は、ランキングの閲覧はできますが投票ボタンは押せません。ログイン状態はこのブラウザに保存されるので、次に開いたときもそのまま投票できます。別の端末やブラウザでも、同じメールアドレスでログインすれば自分の票・今日の残り投票数・推しレベルが引き継がれます。</p>
+            </article>
+            <article class="howto-card">
               <h3>投票のしかた</h3>
               <p>「みんなのランキング」タブで、推しキャラのカードの「投票」ボタンを押すと、その場で1票入ります。</p>
-              <p>投票は1ブラウザにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
+              <p>投票にはメールアドレスでのログインが必要です（ランキングの閲覧、自分のランキング、ティア表、コメントはログインなしでも使えます）。投票は1アカウントにつき1日10票までです。同じキャラに重ねて投票することもできます。「今日の残り投票数」が0になると、その日はそれ以上投票できません。日付が変わると、また10票まで投票できます。</p>
               <p>カードとキャラ詳細にある「×3」「×5」「残り全部」のボタンを押すと、選んだ票数をまとめて一度に入れることができます。入れられるのはその日の残り投票数までで、残りより多いボタンは押せなくなります。「残り全部」は、その日に残っている票をすべてそのキャラに入れます。</p>
-              <p>自分の票数や推しレベルは、このブラウザに保存された記録をもとに表示されます。サイトが更新されても引き継がれますが、別のブラウザや端末では別々に数えられます。</p>
+              <p>自分の票数・今日の残り投票数・推しレベルは、ログインしたアカウントごとに数えられます。同じメールアドレスでログインすれば、別のブラウザや端末（シークレットモードを含む）でも同じ記録が引き継がれ、1日10票の上限もアカウントごとに共通です。ログアウトはページ上部の「ログアウト」ボタンからできます。</p>
               <p>今日入れた票は取り消しができます。今日そのキャラに票を入れていると、投票カードとキャラ詳細に「今日の票を1票取り消す」ボタンが出ます（今日2票以上入れている場合は「今日の票を全部取り消す（○票）」でまとめて取り消すこともできます）。確認のうえで取り消すと、累計票数や自分の票数が減り、今日の残り投票数がその分戻るので、別のキャラに入れ直すこともできます。推しレベルも取り消した分だけ下がることがあります。取り消せるのは自分が今日入れた票だけで、昨日以前に入れた票や、他の人の票は取り消せません。</p>
             </article>
             <article class="howto-card">
@@ -2284,7 +2317,7 @@
               <p>自分がそのキャラに入れた累計票数に応じて、「推しレベル」が上がります。レベルはキャラごとに別々で、0票のときはLv.0、最高はLv.15です。</p>
               <p>キャラの詳細では、今のレベルと、次のレベルまであと何票かがプログレスバーで確認できます。1票以上入れたキャラには、投票カードにも小さなレベルバッジ（Lv.○）が表示されます。</p>
               <p>レベルは自分の票だけで決まる、自分専用の指標です。他の人のレベルは表示されません。</p>
-              <p>レベルが上がると、そのキャラの画像まわりの装飾も段階的に豪華になっていきます。キャラの詳細画面では枠・輝き・王冠・背景まで全部が付き、投票カードや自分のランキングの小さな画像には、枠の色と輝きだけが控えめに反映されます。さらに投票カードでは、カード全体の枠にも同じ段階の装飾が反映されます（Lv.2〜でピンク枠、Lv.6〜で銀枠、Lv.8〜で金枠、Lv.13〜で虹色の枠、Lv.15では金＋虹の豪華な枠と背景のグラデーション）。カード側は枠色とほのかな輝きが中心で、並べても見やすい控えめな強さになっています。装飾も自分専用で、自分のブラウザでだけ豪華に見えます。</p>
+              <p>レベルが上がると、そのキャラの画像まわりの装飾も段階的に豪華になっていきます。キャラの詳細画面では枠・輝き・王冠・背景まで全部が付き、投票カードや自分のランキングの小さな画像には、枠の色と輝きだけが控えめに反映されます。さらに投票カードでは、カード全体の枠にも同じ段階の装飾が反映されます（Lv.2〜でピンク枠、Lv.6〜で銀枠、Lv.8〜で金枠、Lv.13〜で虹色の枠、Lv.15では金＋虹の豪華な枠と背景のグラデーション）。カード側は枠色とほのかな輝きが中心で、並べても見やすい控えめな強さになっています。装飾も自分専用で、ログインした自分の画面でだけ豪華に見えます。</p>
               <ul class="decor-list">
                 <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.2〜：画像とカードの枠がピンク色になる</li>
                 <li><span class="decor-sw sw-pink" aria-hidden="true"></span>Lv.4〜：キラキラエフェクトが付き、カードにほのかな輝きが付く</li>
@@ -2373,7 +2406,7 @@
             </article>
             <article class="howto-card">
               <h3>注意</h3>
-              <p>自分のランキングと投票の記録は、今使っているブラウザにだけ保存されます。別のブラウザや端末では引き継がれません。</p>
+              <p>自分のランキングとティア表は、今使っているブラウザにだけ保存されます。投票の記録（自分の票・推しレベル）はログインしたアカウントに紐づくので、同じメールアドレスでログインすれば別のブラウザや端末でも引き継がれます。</p>
               <p>このサイトは非公式のファンサイトです。登場するキャラクター・作品の著作権は各権利者に帰属します。</p>
             </article>
           </div>
@@ -2423,6 +2456,39 @@
     </div>
 
     <div class="vote-toast" id="voteToast" role="status" aria-live="polite"></div>
+
+    <div class="auth-overlay hidden" id="authOverlay"></div>
+    <div class="auth-modal hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button type="button" class="auth-close" id="authClose" aria-label="ログイン画面を閉じる">×</button>
+      <h2 id="authTitle">メールアドレスでログイン</h2>
+      <div id="authStepEmail">
+        <p>メールアドレスを入力すると、6桁のログインコードが届きます。パスワードは不要です。初めての方も、同じ手順でそのまま登録できます。</p>
+        <form id="authEmailForm" novalidate>
+          <div class="auth-field">
+            <label for="authEmail">メールアドレス</label>
+            <input type="email" id="authEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" />
+          </div>
+          <div class="auth-actions">
+            <button type="submit" class="auth-btn" id="authSendBtn">コードを送信する</button>
+          </div>
+        </form>
+      </div>
+      <div id="authStepCode" class="hidden">
+        <p id="authCodeLead">メールに届いた6桁のコードを入力してください。</p>
+        <form id="authCodeForm" novalidate>
+          <div class="auth-field">
+            <label for="authCode">ログインコード（6桁）</label>
+            <input type="text" id="authCode" class="auth-code-input" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="123456" />
+          </div>
+          <div class="auth-actions">
+            <button type="submit" class="auth-btn" id="authVerifyBtn">ログインする</button>
+            <button type="button" class="auth-btn is-sub" id="authResendBtn">コードを再送信する</button>
+            <button type="button" class="auth-btn is-sub" id="authBackBtn">メールアドレスを変える</button>
+          </div>
+        </form>
+      </div>
+      <div class="auth-msg hidden" id="authMsg" role="status"></div>
+    </div>
 
     <script>
       (function () {
@@ -4260,18 +4326,264 @@
         function sbHeaders(withJson) {
           var h = {
             "apikey": ANON_KEY,
-            "Authorization": "Bearer " + ANON_KEY,
-            "x-voter-token": getToken()
+            "Authorization": "Bearer " + (authSession && authSession.access_token ? authSession.access_token : ANON_KEY),
+            "x-voter-token": getVoterId() || getToken()
           };
           if (withJson) h["Content-Type"] = "application/json";
           return h;
         }
 
+        /* ---- ログイン（Supabase Auth メールOTP） ----
+           投票はログイン必須。自分の票・今日の残り・推しレベルは
+           votes.voter に入るユーザーID（auth.users.id）で数えるので、
+           シークレットモードや別ブラウザでも同じアカウントなら
+           同じ人として数えられ、1日10票を超えられない。
+           ランキングの閲覧はログインなしでもできる。
+           セッションは localStorage に保存し、期限が近づいたら
+           refresh_token で更新する。コメントは従来どおり
+           ブラウザのトークンで数える（ログイン不要のまま）。 */
+        var LS_AUTH_SESSION = "oshi_ranking_auth_session";
+        var authSession = null; /* { access_token, refresh_token, expires_at, user:{id,email} } */
+        var authReady = false;
+        function currentUser() {
+          return (authSession && authSession.user && authSession.user.id) ? authSession.user : null;
+        }
+        function getVoterId() {
+          var u = currentUser();
+          return u ? u.id : null;
+        }
+        function saveAuthSession(sess) {
+          authSession = sess || null;
+          try {
+            if (sess) localStorage.setItem(LS_AUTH_SESSION, JSON.stringify(sess));
+            else localStorage.removeItem(LS_AUTH_SESSION);
+          } catch (e) { /* ignore */ }
+        }
+        function loadAuthSession() {
+          try {
+            var raw = localStorage.getItem(LS_AUTH_SESSION);
+            if (!raw) return null;
+            var sess = JSON.parse(raw);
+            if (sess && sess.access_token && sess.user && sess.user.id) return sess;
+          } catch (e) { /* ignore */ }
+          return null;
+        }
+        function authFetch(path, body, useSession) {
+          var h = { "apikey": ANON_KEY, "Content-Type": "application/json" };
+          h["Authorization"] = "Bearer " + (useSession && authSession ? authSession.access_token : ANON_KEY);
+          return fetch(SUPABASE_URL + path, { method: "POST", headers: h, body: body ? JSON.stringify(body) : undefined })
+            .then(function (res) {
+              return res.json().catch(function () { return null; }).then(function (data) {
+                if (!res.ok) {
+                  var err = new Error("HTTP " + res.status);
+                  err.status = res.status;
+                  err.data = data;
+                  throw err;
+                }
+                return data;
+              });
+            });
+        }
+        function sessionFromAuthResponse(data) {
+          if (!data || !data.access_token || !data.user || !data.user.id) return null;
+          return {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || null,
+            expires_at: data.expires_at || (data.expires_in ? Math.floor(Date.now() / 1000) + data.expires_in : null),
+            user: { id: data.user.id, email: data.user.email || "" }
+          };
+        }
+        /* セッションが期限切れ間近なら refresh_token で更新する。
+           更新に失敗したらログアウト状態にする。 */
+        function ensureFreshSession() {
+          if (!authSession) return Promise.resolve(null);
+          var now = Math.floor(Date.now() / 1000);
+          if (!authSession.expires_at || authSession.expires_at - now > 60) return Promise.resolve(authSession);
+          if (!authSession.refresh_token) { saveAuthSession(null); return Promise.resolve(null); }
+          return authFetch("/auth/v1/token?grant_type=refresh_token", { refresh_token: authSession.refresh_token })
+            .then(function (data) {
+              var sess = sessionFromAuthResponse(data);
+              if (!sess) throw new Error("no session");
+              saveAuthSession(sess);
+              return sess;
+            })
+            .catch(function () { saveAuthSession(null); return null; });
+        }
+        function initAuth() {
+          authSession = loadAuthSession();
+          return ensureFreshSession().then(function () {
+            authReady = true;
+            renderAuthBar();
+          });
+        }
+
+        var authStatusEl = document.getElementById("authStatus");
+        var authLoginBtn = document.getElementById("authLoginBtn");
+        var authLogoutBtn = document.getElementById("authLogoutBtn");
+        var authOverlay = document.getElementById("authOverlay");
+        var authModal = document.getElementById("authModal");
+        var authCloseBtn = document.getElementById("authClose");
+        var authStepEmail = document.getElementById("authStepEmail");
+        var authStepCode = document.getElementById("authStepCode");
+        var authEmailInput = document.getElementById("authEmail");
+        var authCodeInput = document.getElementById("authCode");
+        var authCodeLead = document.getElementById("authCodeLead");
+        var authMsg = document.getElementById("authMsg");
+        var authSendBtn = document.getElementById("authSendBtn");
+        var authVerifyBtn = document.getElementById("authVerifyBtn");
+        var authResendBtn = document.getElementById("authResendBtn");
+        var authBackBtn = document.getElementById("authBackBtn");
+        var authPendingEmail = "";
+        var authBusy = false;
+
+        function renderAuthBar() {
+          var u = currentUser();
+          authLoginBtn.classList.toggle("hidden", !authReady || !!u);
+          authLogoutBtn.classList.toggle("hidden", !authReady || !u);
+          if (!authReady) {
+            authStatusEl.textContent = "ログイン状態を確認中…";
+          } else if (u) {
+            authStatusEl.innerHTML = "";
+            var strong = document.createElement("strong");
+            strong.textContent = u.email || "ログイン中";
+            authStatusEl.appendChild(strong);
+            authStatusEl.appendChild(document.createTextNode(" でログイン中です。投票できます。"));
+          } else {
+            authStatusEl.textContent = "投票にはログインが必要です（ランキングの閲覧はそのままできます）。";
+          }
+        }
+        function showAuthMsg(msg, isError) {
+          authMsg.textContent = msg || "";
+          authMsg.classList.toggle("error", !!isError);
+          authMsg.classList.toggle("hidden", !msg);
+        }
+        function setAuthBusy(busy) {
+          authBusy = busy;
+          authSendBtn.disabled = busy;
+          authVerifyBtn.disabled = busy;
+          authResendBtn.disabled = busy;
+          authBackBtn.disabled = busy;
+        }
+        function openAuthModal() {
+          authStepEmail.classList.remove("hidden");
+          authStepCode.classList.add("hidden");
+          showAuthMsg("", false);
+          authOverlay.classList.remove("hidden");
+          authModal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          try { authEmailInput.focus({ preventScroll: true }); } catch (e) { authEmailInput.focus(); }
+        }
+        function closeAuthModal() {
+          authOverlay.classList.add("hidden");
+          authModal.classList.add("hidden");
+          if (detailCandidate === null) document.body.style.overflow = "";
+        }
+        function authErrorText(err, fallback) {
+          var msg = err && err.data ? String(err.data.msg || err.data.message || err.data.error_description || "") : "";
+          if (err && err.status === 429) return "送信回数が多すぎます。少し待ってからもう一度お試しください。";
+          if (/invalid|expired|otp|token/i.test(msg)) return "コードが違うか、有効期限が切れています。最新のコードを入力するか、再送信してください。";
+          if (/email/i.test(msg)) return "メールアドレスを確認してもう一度お試しください。";
+          return fallback;
+        }
+        function sendAuthCode(email) {
+          return authFetch("/auth/v1/otp", { email: email, create_user: true });
+        }
+        document.getElementById("authEmailForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (authBusy) return;
+          var email = authEmailInput.value.replace(/^\s+|\s+$/g, "");
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            showAuthMsg("メールアドレスの形式を確認してください。", true);
+            return;
+          }
+          setAuthBusy(true);
+          authSendBtn.textContent = "送信中…";
+          sendAuthCode(email).then(function () {
+            authPendingEmail = email;
+            authCodeLead.textContent = email + " に6桁のコードを送りました。メールを確認して入力してください（届かないときは迷惑メールフォルダも確認してください）。";
+            authStepEmail.classList.add("hidden");
+            authStepCode.classList.remove("hidden");
+            authCodeInput.value = "";
+            showAuthMsg("", false);
+            try { authCodeInput.focus({ preventScroll: true }); } catch (e) { authCodeInput.focus(); }
+          }).catch(function (err) {
+            showAuthMsg(authErrorText(err, "コードの送信に失敗しました。通信環境を確認してもう一度お試しください。"), true);
+          }).then(function () {
+            setAuthBusy(false);
+            authSendBtn.textContent = "コードを送信する";
+          });
+        });
+        document.getElementById("authCodeForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (authBusy) return;
+          var code = authCodeInput.value.replace(/[^0-9]/g, "");
+          if (code.length !== 6) {
+            showAuthMsg("6桁のコードを入力してください。", true);
+            return;
+          }
+          setAuthBusy(true);
+          authVerifyBtn.textContent = "確認中…";
+          authFetch("/auth/v1/verify", { type: "email", email: authPendingEmail, token: code }).then(function (data) {
+            var sess = sessionFromAuthResponse(data);
+            if (!sess) throw new Error("no session");
+            saveAuthSession(sess);
+            authReady = true;
+            renderAuthBar();
+            closeAuthModal();
+            myVotes = [];
+            myVotesLoaded = false;
+            undoConfirm = null;
+            showVoteToast("ログインしました。投票できます");
+            fetchVotes(false);
+          }).catch(function (err) {
+            showAuthMsg(authErrorText(err, "ログインに失敗しました。コードを確認してもう一度お試しください。"), true);
+          }).then(function () {
+            setAuthBusy(false);
+            authVerifyBtn.textContent = "ログインする";
+          });
+        });
+        authResendBtn.addEventListener("click", function () {
+          if (authBusy || !authPendingEmail) return;
+          setAuthBusy(true);
+          sendAuthCode(authPendingEmail).then(function () {
+            showAuthMsg("コードを再送信しました。最新のコードを入力してください。", false);
+          }).catch(function (err) {
+            showAuthMsg(authErrorText(err, "コードの再送信に失敗しました。少し待ってからもう一度お試しください。"), true);
+          }).then(function () { setAuthBusy(false); });
+        });
+        authBackBtn.addEventListener("click", function () {
+          authStepCode.classList.add("hidden");
+          authStepEmail.classList.remove("hidden");
+          showAuthMsg("", false);
+          try { authEmailInput.focus({ preventScroll: true }); } catch (e) { authEmailInput.focus(); }
+        });
+        authLoginBtn.addEventListener("click", openAuthModal);
+        authCloseBtn.addEventListener("click", closeAuthModal);
+        authOverlay.addEventListener("click", closeAuthModal);
+        authLogoutBtn.addEventListener("click", function () {
+          var done = function () {
+            saveAuthSession(null);
+            renderAuthBar();
+            myVotes = [];
+            myVotesLoaded = false;
+            undoConfirm = null;
+            showVoteToast("ログアウトしました");
+            fetchVotes(false);
+          };
+          if (authSession && authSession.access_token) {
+            authFetch("/auth/v1/logout", null, true).then(done, done);
+          } else {
+            done();
+          }
+        });
+
         function renderQuota() {
           var remain = remainingToday();
           quotaBox.innerHTML = "";
-          quotaBox.classList.toggle("is-empty", myVotesLoaded && remain <= 0);
-          if (!myVotesLoaded) {
+          quotaBox.classList.toggle("is-empty", !currentUser() || (myVotesLoaded && remain <= 0));
+          if (!currentUser()) {
+            quotaBox.textContent = "投票するにはログインが必要です（1アカウントにつき1日" + DAILY_VOTE_LIMIT + "票まで）。ページ上部の「ログインする」からメールアドレスでログインしてください。";
+          } else if (!myVotesLoaded) {
             /* 自分の票を読み込む前は残りが分からないので、10票と表示しない */
             quotaBox.textContent = "今日の残り投票数：読み込み中…";
           } else if (remain > 0) {
@@ -4307,10 +4619,10 @@
             b.className = "bulk-btn";
             b.textContent = voting ? "送信中…" : d.label;
             if (d.n === -1) {
-              b.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
+              b.disabled = voting || undoing || !currentUser() || !myVotesLoaded || remain <= 0;
               b.setAttribute("aria-label", candidate + "に残りの票を全部投票する");
             } else {
-              b.disabled = voting || undoing || !myVotesLoaded || remain < d.n;
+              b.disabled = voting || undoing || !currentUser() || !myVotesLoaded || remain < d.n;
               b.setAttribute("aria-label", candidate + "に" + d.n + "票まとめて投票する");
             }
             (function (cand, def) {
@@ -4491,8 +4803,8 @@
           var voteBtn = document.createElement("button");
           voteBtn.type = "button";
           voteBtn.className = "vote-btn";
-          voteBtn.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
-          voteBtn.textContent = voting ? "送信中…" : (!myVotesLoaded ? "読み込み中…" : "投票");
+          voteBtn.disabled = voting || undoing || !currentUser() || !myVotesLoaded || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : (!currentUser() ? "要ログイン" : (!myVotesLoaded ? "読み込み中…" : "投票"));
           voteBtn.setAttribute("aria-label", c + "に投票する");
           (function (cand) {
             voteBtn.addEventListener("click", function () { vote(cand); });
@@ -4886,7 +5198,12 @@
            voter 列は含めない）。自分の票も1000票を超えると推しレベルや
            今日の残り投票数がずれるので、ページングして全件取得する。 */
         function fetchMyVotesRows() {
-          return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&order=id.asc");
+          var uid = getVoterId();
+          if (!uid) return Promise.resolve([]);
+          return ensureFreshSession().then(function () {
+            if (!getVoterId()) return [];
+            return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getVoterId()) + "&order=id.asc");
+          });
         }
         function applyMyVotesRows(mineRows) {
           myVotes = [];
@@ -4967,7 +5284,7 @@
         function postVotes(candidate, n) {
           var rows = [];
           for (var i = 0; i < n; i++) {
-            rows.push({ candidate: candidate, voter: getToken() });
+            rows.push({ candidate: candidate, voter: getVoterId() });
           }
           var headers = sbHeaders(true);
           headers["Prefer"] = "return=representation";
@@ -4989,6 +5306,11 @@
            取り直しに失敗したときは残りが分からないので投票しない。 */
         function vote(candidate, count) {
           if (voting || undoing) return;
+          if (!currentUser()) {
+            showVoteToast("投票するにはログインが必要です");
+            openAuthModal();
+            return;
+          }
           if (!myVotesLoaded) {
             showVoteToast("投票データを読み込み中です。少し待ってからもう一度お試しください");
             return;
@@ -5067,7 +5389,7 @@
           headers["Prefer"] = "return=representation";
           var url = SUPABASE_URL + "/rest/v1/votes?id=in.(" +
             ids.map(function (id) { return encodeURIComponent(String(id)); }).join(",") +
-            ")&voter=eq." + encodeURIComponent(getToken());
+            ")&voter=eq." + encodeURIComponent(getVoterId() || "");
           return fetch(url, {
             method: "DELETE",
             headers: headers
@@ -5183,6 +5505,7 @@
         detailOverlay.addEventListener("click", closeDetail);
         document.addEventListener("keydown", function (e) {
           if (e.key !== "Escape") return;
+          if (!authModal.classList.contains("hidden")) { closeAuthModal(); return; }
           /* 取り消しの確認中は、まず確認ボックスだけを閉じる */
           if (undoConfirm && !undoing) {
             undoConfirm = null;
@@ -5496,8 +5819,8 @@
           var voteBtn = document.createElement("button");
           voteBtn.type = "button";
           voteBtn.className = "detail-vote-btn";
-          voteBtn.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
-          voteBtn.textContent = voting ? "送信中…" : (!myVotesLoaded ? "投票データを読み込み中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです"));
+          voteBtn.disabled = voting || undoing || !currentUser() || !myVotesLoaded || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : (!currentUser() ? "ログインすると投票できます" : (!myVotesLoaded ? "投票データを読み込み中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです")));
           (function (cand) {
             voteBtn.addEventListener("click", function () { vote(cand); });
           })(candidate);
@@ -6868,7 +7191,7 @@
           fetch(SUPABASE_URL + "/rest/v1/rpc/claim_legacy_votes", {
             method: "POST",
             headers: sbHeaders(true),
-            body: JSON.stringify({ admin_pass: getAdminPass(), new_token: getToken() })
+            body: JSON.stringify({ admin_pass: getAdminPass(), new_token: getVoterId() || getToken() })
           }).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json().catch(function () { return null; });
@@ -7422,7 +7745,7 @@
         /* まず投票者トークンを復元してから読み込む。復元前に読み込むと、
            保存の一部が消えた環境で「自分の票」が見つからず、今日の分を
            まだ投票していない扱いになってしまう。 */
-        resolveToken().then(function () {
+        Promise.all([resolveToken(), initAuth()]).then(function () {
           /* ブラウザの再読み込みで開き直したときは、前回見ていたタブに
              戻る（初回アクセス時は「みんなのランキング」のまま）。 */
           var initialTab = loadActiveTab();
