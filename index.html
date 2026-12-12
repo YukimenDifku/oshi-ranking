@@ -1653,6 +1653,81 @@
         color: var(--accent-strong);
         line-height: 1.6;
       }
+      /* ---- vote stats (only shown in admin mode) ---- */
+      .admin-stats {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        box-shadow: var(--shadow);
+      }
+      .admin-stats-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .admin-stats-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .admin-stats-refresh {
+        margin-left: auto;
+        min-height: 2.5rem;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-sub);
+        font-size: 0.9rem;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(90, 60, 90, 0.10);
+      }
+      .admin-stats-refresh:active { background: var(--accent); color: #fff; }
+      .admin-stats-refresh:disabled { opacity: 0.55; cursor: wait; box-shadow: none; }
+      .admin-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .admin-stat {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        text-align: center;
+      }
+      .admin-stat-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text-sub);
+        line-height: 1.45;
+      }
+      .admin-stat-value {
+        display: block;
+        margin-top: 2px;
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: var(--accent-strong);
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .admin-stat-unit {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--text-sub);
+      }
+      .admin-stats-note {
+        margin: 10px 0 0;
+        font-size: 0.85rem;
+        color: var(--text-sub);
+        line-height: 1.6;
+      }
+      .admin-stats-note:empty { display: none; }
       @media (max-width: 640px) {
         .tabs {
           gap: 4px;
@@ -2182,6 +2257,37 @@
         <button type="button" class="auth-btn is-sub hidden" id="authLogoutBtn">ログアウト</button>
       </div>
 
+      <section class="admin-stats hidden" id="adminStats" aria-label="投票の統計（管理モード）">
+        <div class="admin-stats-head">
+          <span class="admin-badge">管理モード中</span>
+          <span class="admin-stats-title">投票の統計</span>
+          <button type="button" class="admin-stats-refresh" id="adminStatsRefreshBtn">↻ 再読み込み</button>
+        </div>
+        <div class="admin-stats-grid">
+          <div class="admin-stat">
+            <span class="admin-stat-label">今日の投票者数（アカウント数）</span>
+            <span class="admin-stat-value"><span id="statTodayVoters">―</span><span class="admin-stat-unit">人</span></span>
+          </div>
+          <div class="admin-stat">
+            <span class="admin-stat-label">今日の票数</span>
+            <span class="admin-stat-value"><span id="statTodayVotes">―</span><span class="admin-stat-unit">票</span></span>
+          </div>
+          <div class="admin-stat">
+            <span class="admin-stat-label">今日の1人あたり平均票数</span>
+            <span class="admin-stat-value"><span id="statTodayAvg">―</span><span class="admin-stat-unit">票／人</span></span>
+          </div>
+          <div class="admin-stat">
+            <span class="admin-stat-label">総投票者数（アカウント数）</span>
+            <span class="admin-stat-value"><span id="statTotalVoters">―</span><span class="admin-stat-unit">人</span></span>
+          </div>
+          <div class="admin-stat">
+            <span class="admin-stat-label">総票数</span>
+            <span class="admin-stat-value"><span id="statTotalVotes">―</span><span class="admin-stat-unit">票</span></span>
+          </div>
+        </div>
+        <p class="admin-stats-note" id="adminStatsNote" role="status"></p>
+      </section>
+
       <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
         <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll"><span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">みんなのランキング</span></button>
         <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine"><span class="tab-icon" aria-hidden="true">👤</span><span class="tab-label">自分のランキング</span></button>
@@ -2418,7 +2524,7 @@
           <p class="note">追加してほしいキャラや感想を書いてね。外国の言葉で書かれたコメントは、各コメントの「翻訳」ボタンで日本語に翻訳して読めます（日本語のコメントは英語に翻訳されます）。</p>
           <div class="admin-active hidden" id="adminActive" role="status">
             <span class="admin-badge">管理モード中</span>
-            <span class="admin-active-note">すべてのコメントに削除ボタンが表示されます。</span>
+            <span class="admin-active-note">すべてのコメントに削除ボタンが表示されます。投票の統計はページ上部（タブの上）に表示されます。</span>
             <button type="button" class="admin-exit-btn" id="adminExitBtn">管理モードを終了</button>
             <button type="button" class="admin-claim-btn" id="claimLegacyBtn">初期の票を自分の票にする</button>
             <span class="claim-status hidden" id="claimLegacyStatus" role="status"></span>
@@ -5337,6 +5443,8 @@
             renderVoteGrid();
             if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
+            /* 管理モード中は投票の統計も一緒に最新にする（通常は取得しない）。 */
+            refreshAdminStats();
           }).catch(function () {
             if (seq !== fetchVotesSeq) return;
             loadingBox.classList.add("hidden");
@@ -7198,6 +7306,15 @@
         var SS_ADMIN_PASS = "oshi_ranking_admin_pass";
         var adminActive = document.getElementById("adminActive");
         var adminExitBtn = document.getElementById("adminExitBtn");
+        var adminStatsEl = document.getElementById("adminStats");
+        var adminStatsRefreshBtn = document.getElementById("adminStatsRefreshBtn");
+        var adminStatsNote = document.getElementById("adminStatsNote");
+        var statTodayVotersEl = document.getElementById("statTodayVoters");
+        var statTodayVotesEl = document.getElementById("statTodayVotes");
+        var statTodayAvgEl = document.getElementById("statTodayAvg");
+        var statTotalVotersEl = document.getElementById("statTotalVoters");
+        var statTotalVotesEl = document.getElementById("statTotalVotes");
+        var adminStatsSeq = 0;
 
         /* Admin mode is entered only via the admin-only link: when the
            page is opened with ?kanri=<code> (or #kanri=<code>), store
@@ -7233,7 +7350,87 @@
           return !!(p && p.length);
         }
         function updateAdminUI() {
-          adminActive.classList.toggle("hidden", !isAdminMode());
+          var on = isAdminMode();
+          adminActive.classList.toggle("hidden", !on);
+          if (adminStatsEl) adminStatsEl.classList.toggle("hidden", !on);
+          if (on) {
+            refreshAdminStats();
+          } else {
+            /* 管理モードを抜けたら、表示していた数字も消しておく。 */
+            adminStatsSeq += 1;
+            clearAdminStats();
+          }
+        }
+
+        /* 投票の統計（管理モード専用）：
+           訪問者数に対して票数が不自然に増えていないか確認するための表示で、
+           管理モードのときだけ取得・表示する。通常の訪問者にはパネル自体を
+           出さず、統計用の取得も行わない。
+           投票者数は votes.voter（アカウントのユーザーID）の重複を除いた数。
+           投票者が記録されていない初期の票は票数には含めるが、投票者数には
+           含めない。「今日」は他の表示と同じく端末のローカル日付で判定する。 */
+        function clearAdminStats() {
+          if (statTodayVotersEl) statTodayVotersEl.textContent = "―";
+          if (statTodayVotesEl) statTodayVotesEl.textContent = "―";
+          if (statTodayAvgEl) statTodayAvgEl.textContent = "―";
+          if (statTotalVotersEl) statTotalVotersEl.textContent = "―";
+          if (statTotalVotesEl) statTotalVotesEl.textContent = "―";
+          if (adminStatsNote) adminStatsNote.textContent = "";
+          if (adminStatsRefreshBtn) adminStatsRefreshBtn.disabled = false;
+        }
+        function refreshAdminStats() {
+          if (!isAdminMode() || !adminStatsEl) return;
+          var seq = ++adminStatsSeq;
+          if (adminStatsRefreshBtn) adminStatsRefreshBtn.disabled = true;
+          if (adminStatsNote && statTotalVotesEl && statTotalVotesEl.textContent === "―") {
+            adminStatsNote.textContent = "読み込み中…";
+          }
+          fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=voter,created_at&order=id.asc").then(function (rows) {
+            if (seq !== adminStatsSeq || !isAdminMode()) return;
+            var tk = todayKey();
+            var todayVoters = {};
+            var allVoters = {};
+            var todayVotes = 0;
+            var totalVotes = 0;
+            var unknownVotes = 0;
+            rows.forEach(function (r) {
+              if (!r) return;
+              totalVotes += 1;
+              var isToday = !!(r.created_at && dateKeyOf(r.created_at) === tk);
+              if (isToday) todayVotes += 1;
+              if (r.voter) {
+                allVoters[r.voter] = true;
+                if (isToday) todayVoters[r.voter] = true;
+              } else {
+                unknownVotes += 1;
+              }
+            });
+            var todayVoterCount = Object.keys(todayVoters).length;
+            var totalVoterCount = Object.keys(allVoters).length;
+            statTodayVotersEl.textContent = todayVoterCount.toLocaleString("ja-JP");
+            statTodayVotesEl.textContent = todayVotes.toLocaleString("ja-JP");
+            statTodayAvgEl.textContent = todayVoterCount > 0
+              ? (todayVotes / todayVoterCount).toFixed(1)
+              : "―";
+            statTotalVotersEl.textContent = totalVoterCount.toLocaleString("ja-JP");
+            statTotalVotesEl.textContent = totalVotes.toLocaleString("ja-JP");
+            var now = new Date();
+            var note = "「今日」は深夜0時で切り替わります（" +
+              now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + "時点）。";
+            if (unknownVotes > 0) {
+              note += "投票者が記録されていない票が累計" + unknownVotes.toLocaleString("ja-JP") +
+                "票あります（票数には含め、投票者数には含めていません）。";
+            }
+            adminStatsNote.textContent = note;
+            if (adminStatsRefreshBtn) adminStatsRefreshBtn.disabled = false;
+          }).catch(function () {
+            if (seq !== adminStatsSeq || !isAdminMode()) return;
+            adminStatsNote.textContent = "統計の読み込みに失敗しました。「再読み込み」で再試行してください。";
+            if (adminStatsRefreshBtn) adminStatsRefreshBtn.disabled = false;
+          });
+        }
+        if (adminStatsRefreshBtn) {
+          adminStatsRefreshBtn.addEventListener("click", function () { refreshAdminStats(); });
         }
         adminExitBtn.addEventListener("click", function () {
           try { sessionStorage.removeItem(SS_ADMIN_PASS); } catch (e) { /* ignore */ }
