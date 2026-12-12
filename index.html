@@ -4678,16 +4678,12 @@
           if (/invalid.*email|email.*invalid|unable to validate email/i.test(msg)) return "メールアドレスを確認してもう一度お試しください。";
           return fallback;
         }
-        /* リンクをタップしたあとの戻り先は、今開いているページ自身
-           （クエリとハッシュは付けない）。Supabase側で許可されていない
-           戻り先の場合は、Supabaseに設定されたサイトURLへ戻る。 */
+        /* リンクをタップしたあとの戻り先は、公開中のランキングのURLに固定する。
+           今開いているページのURLから組み立てると、開き方によっては
+           パスが落ちてドメインのルート（404ページ）に飛んでしまうため。
+           このURLはSupabase側の許可リストにも登録済み。 */
         function magicLinkRedirectUrl() {
-          try {
-            if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-              return window.location.origin + window.location.pathname;
-            }
-          } catch (e) { /* ignore */ }
-          return "";
+          return "https://yukimendifku.github.io/oshi-ranking/";
         }
         function sendMagicLink(email) {
           var redirect = magicLinkRedirectUrl();
