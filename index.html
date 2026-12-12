@@ -3852,6 +3852,16 @@
         var myVotes = [];
         var total = 0;
         var voting = false;
+        /* 自分の票（myVotes）をサーバーから一度でも取得できたかどうか。
+           取得前は myVotes が空で「今日まだ0票」と区別が付かないため、
+           そのまま投票を許すと読み込みが終わる前に投票できてしまい、
+           ページを開き直すたびに1日10票の上限を超えられてしまう。
+           取得できるまでは投票ボタンを押せなくする。 */
+        var myVotesLoaded = false;
+        /* fetchVotes の世代番号。後から始まった取得だけが結果を反映し、
+           先に始まって遅れて届いた古い結果で myVotes（＝今日の残り）を
+           巻き戻さないようにする。 */
+        var fetchVotesSeq = 0;
         /* 取り消しの送信中フラグと、確認ボックスの表示状態。
            undoConfirm は { candidate, mode: "one"|"all", source: "card"|"detail" }。 */
         var undoing = false;
@@ -4260,8 +4270,11 @@
         function renderQuota() {
           var remain = remainingToday();
           quotaBox.innerHTML = "";
-          quotaBox.classList.toggle("is-empty", remain <= 0);
-          if (remain > 0) {
+          quotaBox.classList.toggle("is-empty", myVotesLoaded && remain <= 0);
+          if (!myVotesLoaded) {
+            /* 自分の票を読み込む前は残りが分からないので、10票と表示しない */
+            quotaBox.textContent = "今日の残り投票数：読み込み中…";
+          } else if (remain > 0) {
             var lead = document.createElement("span");
             lead.textContent = "今日の残り投票数：あと ";
             var num = document.createElement("strong");
@@ -4294,10 +4307,10 @@
             b.className = "bulk-btn";
             b.textContent = voting ? "送信中…" : d.label;
             if (d.n === -1) {
-              b.disabled = voting || undoing || remain <= 0;
+              b.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
               b.setAttribute("aria-label", candidate + "に残りの票を全部投票する");
             } else {
-              b.disabled = voting || undoing || remain < d.n;
+              b.disabled = voting || undoing || !myVotesLoaded || remain < d.n;
               b.setAttribute("aria-label", candidate + "に" + d.n + "票まとめて投票する");
             }
             (function (cand, def) {
@@ -4478,8 +4491,8 @@
           var voteBtn = document.createElement("button");
           voteBtn.type = "button";
           voteBtn.className = "vote-btn";
-          voteBtn.disabled = voting || undoing || remain <= 0;
-          voteBtn.textContent = voting ? "送信中…" : "投票";
+          voteBtn.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : (!myVotesLoaded ? "読み込み中…" : "投票");
           voteBtn.setAttribute("aria-label", c + "に投票する");
           (function (cand) {
             voteBtn.addEventListener("click", function () { vote(cand); });
@@ -4868,7 +4881,30 @@
           return fetchPage(0);
         }
 
+        /* 自分の票は、自分のトークンで絞った行だけを別途取得する。
+           他人の voter トークンは取得しない（集計側の取得にも
+           voter 列は含めない）。自分の票も1000票を超えると推しレベルや
+           今日の残り投票数がずれるので、ページングして全件取得する。 */
+        function fetchMyVotesRows() {
+          return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&order=id.asc");
+        }
+        function applyMyVotesRows(mineRows) {
+          myVotes = [];
+          mineRows.forEach(function (r) {
+            if (r && r.candidate && CANDIDATES.indexOf(r.candidate) !== -1) {
+              myVotes.push({
+                id: (r.id !== undefined ? r.id : null),
+                candidate: r.candidate,
+                dateKey: r.created_at ? dateKeyOf(r.created_at) : null,
+                createdAt: r.created_at || null
+              });
+            }
+          });
+          myVotesLoaded = true;
+        }
+
         function fetchVotes(showLoading) {
+          var seq = ++fetchVotesSeq;
           var scrollBefore = captureScroll();
           if (showLoading) {
             /* 再読み込み中も今のランキングは消さずに残す。先に空にすると
@@ -4878,6 +4914,9 @@
           }
           refreshBtn.disabled = true;
           return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&order=id.asc").then(function (rows) {
+            /* 後から始まった取得があるなら、この古い結果は捨てる。
+               遅れて届いた結果で今日の残り投票数を巻き戻さないため。 */
+            if (seq !== fetchVotesSeq) return null;
             CANDIDATES.forEach(function (c) { counts[c] = 0; });
             dailyCounts = {};
             total = 0;
@@ -4894,35 +4933,29 @@
             });
             hideError();
             loadingBox.classList.add("hidden");
-            /* 自分の票は、自分のトークンで絞った行だけを別途取得する。
-               他人の voter トークンは取得しない（集計側の取得にも
-               voter 列は含めない）。 */
-            /* 自分の票も1000票を超えると推しレベルや今日の残り投票数が
-               ずれるので、こちらもページングして全件取得する */
-            return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&order=id.asc")
-              .catch(function () { return []; });
-          }).then(function (mineRows) {
-            if (Object.prototype.toString.call(mineRows) === "[object Array]") {
-              myVotes = [];
-              mineRows.forEach(function (r) {
-                if (r && r.candidate && CANDIDATES.indexOf(r.candidate) !== -1) {
-                  myVotes.push({
-                    id: (r.id !== undefined ? r.id : null),
-                    candidate: r.candidate,
-                    dateKey: r.created_at ? dateKeyOf(r.created_at) : null,
-                    createdAt: r.created_at || null
-                  });
-                }
-              });
-            }
+            return fetchMyVotesRows().then(function (mineRows) {
+              if (seq !== fetchVotesSeq) return;
+              applyMyVotesRows(mineRows);
+            }, function () {
+              if (seq !== fetchVotesSeq) return;
+              /* 自分の票が取れないときは空扱いにしない。空にすると
+                 今日の残りが10票に戻って上限を超えて投票できてしまう。
+                 前回取得できていればその内容を保持し、まだ一度も
+                 取得できていなければ投票できないままにする。 */
+              showError("自分の投票記録の読み込みに失敗しました。通信環境を確認して「更新」ボタンでもう一度お試しください。");
+            });
+          }).then(function () {
+            if (seq !== fetchVotesSeq) return;
             renderRanking();
             renderVoteGrid();
             if (detailCandidate) renderDetail();
             restoreScroll(scrollBefore);
           }).catch(function () {
+            if (seq !== fetchVotesSeq) return;
             loadingBox.classList.add("hidden");
             showError("投票データの読み込みに失敗しました。通信環境を確認して「更新」ボタンでもう一度お試しください。");
           }).then(function () {
+            if (seq !== fetchVotesSeq) return;
             refreshBtn.disabled = false;
             restoreScroll(scrollBefore);
           });
@@ -4949,53 +4982,71 @@
         }
 
         /* count を省略すると1票。count が残り票数より多い場合は、
-           残り分だけ入れて、そのことをトーストで知らせる。 */
+           残り分だけ入れて、そのことをトーストで知らせる。
+           投票する直前に自分の票をサーバーから取り直して残りを
+           数え直すので、別タブで投票していたり表示中の残りが
+           古かったりしても、今日の合計が10票を超えることはない。
+           取り直しに失敗したときは残りが分からないので投票しない。 */
         function vote(candidate, count) {
           if (voting || undoing) return;
+          if (!myVotesLoaded) {
+            showVoteToast("投票データを読み込み中です。少し待ってからもう一度お試しください");
+            return;
+          }
           /* 取り消しの確認ボックスが出たまま投票すると票数がずれるので閉じる */
           undoConfirm = null;
-          var remain = remainingToday();
-          if (remain <= 0) return;
           var requested = (typeof count === "number" && isFinite(count) && count > 0) ? Math.floor(count) : 1;
-          var n = Math.min(requested, remain);
-          var clamped = n < requested;
           var scrollBefore = captureScroll();
           voting = true;
           renderVoteGrid();
           if (detailCandidate) renderDetail();
           restoreScroll(scrollBefore);
-          postVotes(candidate, n).then(function (inserted) {
-            counts[candidate] += n;
-            total += n;
-            var tk = todayKey();
-            if (!dailyCounts[candidate]) dailyCounts[candidate] = {};
-            dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + n;
-            if (Object.prototype.toString.call(inserted) === "[object Array]" && inserted.length === n) {
-              inserted.forEach(function (r) {
-                myVotes.push({
-                  id: (r && r.id !== undefined ? r.id : null),
-                  candidate: candidate,
-                  dateKey: (r && r.created_at) ? dateKeyOf(r.created_at) : tk,
-                  createdAt: (r && r.created_at) || null
+          fetchMyVotesRows().then(function (mineRows) {
+            applyMyVotesRows(mineRows);
+            var remain = remainingToday();
+            if (remain <= 0) {
+              voting = false;
+              renderVoteGrid();
+              if (detailCandidate) renderDetail();
+              restoreScroll(scrollBefore);
+              showVoteToast("今日の投票は終わりです（1日" + DAILY_VOTE_LIMIT + "票まで）");
+              return null;
+            }
+            var n = Math.min(requested, remain);
+            var clamped = n < requested;
+            return postVotes(candidate, n).then(function (inserted) {
+              counts[candidate] += n;
+              total += n;
+              var tk = todayKey();
+              if (!dailyCounts[candidate]) dailyCounts[candidate] = {};
+              dailyCounts[candidate][tk] = (dailyCounts[candidate][tk] || 0) + n;
+              if (Object.prototype.toString.call(inserted) === "[object Array]" && inserted.length === n) {
+                inserted.forEach(function (r) {
+                  myVotes.push({
+                    id: (r && r.id !== undefined ? r.id : null),
+                    candidate: candidate,
+                    dateKey: (r && r.created_at) ? dateKeyOf(r.created_at) : tk,
+                    createdAt: (r && r.created_at) || null
+                  });
                 });
-              });
-            } else {
-              for (var i = 0; i < n; i++) {
-                myVotes.push({ id: null, candidate: candidate, dateKey: tk, createdAt: null });
+              } else {
+                for (var i = 0; i < n; i++) {
+                  myVotes.push({ id: null, candidate: candidate, dateKey: tk, createdAt: null });
+                }
               }
-            }
-            voting = false;
-            hideError();
-            renderVoteGrid();
-            renderRanking();
-            if (detailCandidate) renderDetail();
-            restoreScroll(scrollBefore);
-            if (clamped) {
-              showVoteToast("残り投票数が足りないため、残りの" + n + "票だけ入れました");
-            } else if (n > 1) {
-              showVoteToast(splitName(candidate).name + "に" + n + "票まとめて入れました");
-            }
-            return fetchVotes(false);
+              voting = false;
+              hideError();
+              renderVoteGrid();
+              renderRanking();
+              if (detailCandidate) renderDetail();
+              restoreScroll(scrollBefore);
+              if (clamped) {
+                showVoteToast("残り投票数が足りないため、残りの" + n + "票だけ入れました");
+              } else if (n > 1) {
+                showVoteToast(splitName(candidate).name + "に" + n + "票まとめて入れました");
+              }
+              return fetchVotes(false);
+            });
           }).catch(function () {
             voting = false;
             renderVoteGrid();
@@ -5445,8 +5496,8 @@
           var voteBtn = document.createElement("button");
           voteBtn.type = "button";
           voteBtn.className = "detail-vote-btn";
-          voteBtn.disabled = voting || undoing || remain <= 0;
-          voteBtn.textContent = voting ? "送信中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです");
+          voteBtn.disabled = voting || undoing || !myVotesLoaded || remain <= 0;
+          voteBtn.textContent = voting ? "送信中…" : (!myVotesLoaded ? "投票データを読み込み中…" : (remain > 0 ? "このキャラに投票する（あと" + remain + "票）" : "今日の投票は終わりです"));
           (function (cand) {
             voteBtn.addEventListener("click", function () { vote(cand); });
           })(candidate);
