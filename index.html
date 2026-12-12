@@ -4826,6 +4826,48 @@
           }
         }
 
+        /* Supabase（PostgREST）は1回の取得で最大1000行までしか返さないため、
+           limit を大きくしても票数が1000票で頭打ちになってしまう。
+           Rangeヘッダーで1000行ずつページングして全件取得する。
+           呼び出し側で order=id.asc を付けて並び順を固定しておくことで、
+           ページ取得の途中で新しい票が入っても既存の行が重複・欠落しない。
+           Content-Range で総件数が分かれば、そこで打ち切る。 */
+        var VOTES_PAGE_SIZE = 1000;
+        function fetchPagedRows(url) {
+          var all = [];
+          function fetchPage(offset) {
+            var headers = sbHeaders(false);
+            headers["Range-Unit"] = "items";
+            headers["Range"] = offset + "-" + (offset + VOTES_PAGE_SIZE - 1);
+            headers["Prefer"] = "count=exact";
+            return fetch(url, {
+              method: "GET",
+              headers: headers
+            }).then(function (res) {
+              /* 総件数がちょうどページサイズの倍数のとき、次のページは
+                 416（範囲外）になる。それは「もう続きは無い」という意味。 */
+              if (res.status === 416) return all;
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              var range = res.headers.get("content-range") || "";
+              var totalMatch = /\/(\d+)$/.exec(range);
+              var knownTotal = totalMatch ? parseInt(totalMatch[1], 10) : null;
+              return res.json().then(function (rows) {
+                if (Object.prototype.toString.call(rows) !== "[object Array]") {
+                  throw new Error("unexpected response");
+                }
+                all = all.concat(rows);
+                if (rows.length === 0) return all;
+                if (knownTotal !== null && all.length >= knownTotal) return all;
+                if (knownTotal === null && rows.length < VOTES_PAGE_SIZE) return all;
+                /* サーバー側の上限がページサイズより小さくても取りこぼさないよう、
+                   実際に返ってきた行数分だけ進める */
+                return fetchPage(offset + rows.length);
+              });
+            });
+          }
+          return fetchPage(0);
+        }
+
         function fetchVotes(showLoading) {
           var scrollBefore = captureScroll();
           if (showLoading) {
@@ -4835,13 +4877,7 @@
             emptyBox.classList.add("hidden");
           }
           refreshBtn.disabled = true;
-          return fetch(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&limit=10000", {
-            method: "GET",
-            headers: sbHeaders(false)
-          }).then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.json();
-          }).then(function (rows) {
+          return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=candidate,created_at&order=id.asc").then(function (rows) {
             CANDIDATES.forEach(function (c) { counts[c] = 0; });
             dailyCounts = {};
             total = 0;
@@ -4861,13 +4897,10 @@
             /* 自分の票は、自分のトークンで絞った行だけを別途取得する。
                他人の voter トークンは取得しない（集計側の取得にも
                voter 列は含めない）。 */
-            return fetch(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&limit=10000", {
-              method: "GET",
-              headers: sbHeaders(false)
-            }).then(function (res) {
-              if (!res.ok) return [];
-              return res.json().catch(function () { return []; });
-            }).catch(function () { return []; });
+            /* 自分の票も1000票を超えると推しレベルや今日の残り投票数が
+               ずれるので、こちらもページングして全件取得する */
+            return fetchPagedRows(SUPABASE_URL + "/rest/v1/votes?select=id,candidate,created_at&voter=eq." + encodeURIComponent(getToken()) + "&order=id.asc")
+              .catch(function () { return []; });
           }).then(function (mineRows) {
             if (Object.prototype.toString.call(mineRows) === "[object Array]") {
               myVotes = [];
